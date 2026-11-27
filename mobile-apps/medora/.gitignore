@@ -1,0 +1,169 @@
+# ============================================================
+# MEDORA - Git Exclusions
+# ============================================================
+
+# ------------------------------------------------------------
+# Operating System
+# ------------------------------------------------------------
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ------------------------------------------------------------
+# Miscellaneous
+# ------------------------------------------------------------
+*.class
+*.log
+*.pyc
+*.swp
+.atom/
+.build/
+.buildlog/
+.history/
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# ------------------------------------------------------------
+# Android Studio / IntelliJ
+# ------------------------------------------------------------
+.idea/
+**/.idea/
+*.iml
+*.ipr
+*.iws
+
+# ------------------------------------------------------------
+# Visual Studio Code
+# ------------------------------------------------------------
+.vscode/
+**/.vscode/
+
+# ------------------------------------------------------------
+# Flutter / Dart / Pub
+# ------------------------------------------------------------
+.dart_tool/
+**/.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+**/build/
+coverage/
+**/coverage/
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.widget_preview/
+
+# ------------------------------------------------------------
+# Symbolication and Obfuscation
+# ------------------------------------------------------------
+app.*.symbols
+app.*.map.json
+
+# ------------------------------------------------------------
+# Android
+# ------------------------------------------------------------
+**/.gradle/
+**/.kotlin/
+**/.cxx/
+**/local.properties
+/android/app/debug/
+/android/app/profile/
+/android/app/release/
+*.apk
+*.aab
+*.ap_
+
+# ------------------------------------------------------------
+# Android Signing Credentials
+# ------------------------------------------------------------
+**/key.properties
+*.jks
+*.keystore
+
+# ------------------------------------------------------------
+# iOS
+# ------------------------------------------------------------
+**/Pods/
+**/.symlinks/
+**/xcuserdata/
+**/*.xcuserstate
+**/DerivedData/
+/ios/Flutter/ephemeral/
+/ios/Flutter/Generated.xcconfig
+/ios/Flutter/flutter_export_environment.sh
+
+# ------------------------------------------------------------
+# Environment Variables and Credentials
+# ------------------------------------------------------------
+.env
+.env.*
+!.env.example
+secrets/
+credentials/
+secrets.json
+credentials.json
+
+# ------------------------------------------------------------
+# Encryption Keys and Certificates
+# ------------------------------------------------------------
+*.key
+*.pem
+*.p12
+*.pfx
+
+# ------------------------------------------------------------
+# Local Databases
+# ------------------------------------------------------------
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.sqlite3-journal
+
+# ------------------------------------------------------------
+# Private Medical and User Data
+# ------------------------------------------------------------
+private_data/
+user_data/
+patient_data/
+local_storage/
+
+# ------------------------------------------------------------
+# Local and Cloud Backup Artifacts
+# ------------------------------------------------------------
+backups/
+exports/
+recovery/
+*.backup
+*.bak
+*.medora-backup
+
+# ------------------------------------------------------------
+# Supabase
+# ------------------------------------------------------------
+supabase/.temp/
+supabase/.branches/
+
+# ------------------------------------------------------------
+# Temporary Files
+# ------------------------------------------------------------
+tmp/
+temp/
+*.tmp
+
+# ------------------------------------------------------------
+# Diagnostics and Crash Reports
+# ------------------------------------------------------------
+crash_reports/
+diagnostics/
