@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
-
-import '../../../../core/constants/app_constants.dart';
+import 'package:medora/core/constants/app_constants.dart';
+import 'package:medora/shared/widgets/layout/app_page.dart';
 
 /// Main dashboard page.
 ///
@@ -11,6 +11,6 @@ class DashboardPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(body: Center(child: Text(AppConstants.appName)));
+    return const AppPage(body: Center(child: Text(AppConstants.appName)));
   }
 }

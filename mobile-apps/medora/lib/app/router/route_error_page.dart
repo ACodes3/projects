@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:medora/shared/widgets/layout/app_page.dart';
 
 import 'app_routes.dart';
 
@@ -9,7 +10,7 @@ class RouteErrorPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return AppPage(
       body: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
