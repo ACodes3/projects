@@ -1,104 +1,101 @@
-# 💻 Computer Organization – Laboratory Exercises and Homeworks
+# Computer Organization & Embedded Systems
 
-This repository contains my **laboratory exercises** and **homework assignments** for the **Computer Organization** course  
-at the Faculty of Computer and Information Science, University of Ljubljana (FRI).
+This repository showcases my technical work in **Computer Organization, Processor Architecture, and Embedded Systems Development**.
 
-The repository includes practical work focused on **Assembly programming**, **ARM architecture**, and **embedded systems (STM32)**, as well as the **MiMo – Microprogrammed CPE Model** simulated in **Logisim Evolution**.
+It focuses on low-level programming, hardware-software interaction, microprogrammed processor architecture, and ARM-based embedded systems.
 
----
-
-## 📘 Course Overview
-
-The *Computer Organization* course explores how computers operate at the hardware level, emphasizing the relationship between  
-the **processor**, **memory**, and **I/O subsystems**.
-
-Key topics covered include:
-- ARM-based **embedded systems programming**
-- **Microprogramming** and CPU control unit simulation (MiMo model)
-- **GPIO**, **Timers**, **UART**, **DMA**, and peripheral control
-- Basics of **Assembly** and optional **C language** programming
-- Problem solving, creativity, and independent exploration
+The implementations demonstrate practical approaches to understanding computer architecture, processor control mechanisms, and peripheral communication.
 
 ---
 
-## ⚙️ Tools and Development Environment
+## Technical Overview
 
-### 🧱 MiMo – Microprogrammed CPE Model
-- **Tool:** [Logisim Evolution](https://github.com/logisim-evolution/logisim-evolution)  
-- **Description:** Simulation of a simple microprogrammed processor (CPE model)  
-- **Focus:** Understanding instruction execution, micro-operations, and control signals  
-- **Homework 1:** Implementation and analysis of microprograms (arithmetic, logic, control flow)
+The repository explores the relationship between processors, memory, and I/O subsystems, with particular emphasis on:
 
-### ⚡ ARM – Embedded Systems (STM32)
-- **Architecture:** ARM Cortex-M4 / M7  
-- **Toolchain:** STM32CubeIDE or Keil µVision  
-- **Hardware Platform:** STM32F4 or STM32H7 Discovery Board  
-- **Languages:** Assembly and C (mixed when needed)  
-- **Homework 2:** Simple embedded application using GPIO, UART, Timer, or DMA
+- ARM-based embedded systems programming
+- Microprogramming and processor control units
+- Assembly and low-level C programming
+- GPIO, Timers, UART, and DMA
+- Arithmetic and logical operations
+- Hardware-software interaction
+- Register manipulation and instruction execution
+- Embedded peripheral configuration and control
 
 ---
 
-## 🧠 Homework Assignments
+## Technologies & Development Environment
 
-| ID | Description | Tool / Platform |
-|:--:|:-------------|:----------------|
-| **HW1** | MiMo – Microprogrammed CPE model in Logisim | Logisim Evolution |
-| **HW2** | Simple application on an embedded STM32 system | STM32CubeIDE (ARM) |
+### MiMo – Microprogrammed CPE Model
 
----
+- **Simulation Tool:** [Logisim Evolution](https://github.com/logisim-evolution/logisim-evolution)
+- **Architecture:** Microprogrammed processor model
+- **Focus:** Instruction execution, micro-operations, control signals, and datapath behavior
+- **Implementation:** Arithmetic, logical operations, and control flow mechanisms
 
-## 🚀 How to Run
+### ARM – Embedded Systems (STM32)
 
-### ▶️ MiMo (Logisim Evolution)
-1. Open the `.circ` file in **Logisim Evolution**.  
-2. Start the simulation and observe the processor operation.  
-3. Analyze registers, control signals, and ALU outputs.
-
-### ▶️ ARM Project (STM32)
-1. Open the project in **STM32CubeIDE**.  
-2. Connect your STM32 Discovery board.  
-3. Build and flash the program to the microcontroller.  
-4. Observe results via **UART terminal** or **onboard LEDs**.
+- **Architecture:** ARM Cortex-M4 / M7
+- **Development Environment:** STM32CubeIDE / Keil µVision
+- **Hardware Platform:** STM32 Discovery
+- **Programming Languages:** Assembly and C
+- **Focus:** Peripheral communication, hardware control, and embedded application development
 
 ---
 
-## 🎯 Learning Objectives
+## Core Areas
 
-- Understand **microprogrammed instruction execution**.  
-- Explore **embedded system architecture** and ARM peripherals.  
-- Learn **low-level programming** in Assembly and C.  
-- Apply **problem-solving, creativity, and initiative** in practical tasks.  
-
----
-
-## 🧰 Useful Resources
-
-- [ARM Cortex-M Architecture Reference Manual](https://developer.arm.com/documentation/ddi0439/b)  
-- [STM32CubeIDE](https://www.st.com/en/development-tools/stm32cubeide.html)  
-- [Logisim Evolution](https://github.com/logisim-evolution/logisim-evolution)  
-- [University of Ljubljana – Faculty of Computer and Information Science (FRI)](https://www.fri.uni-lj.si/en)  
+| Area | Technologies |
+|:---|:---|
+| Processor Architecture | MiMo, Logisim Evolution |
+| Microprogramming | Microinstructions, Control Units |
+| Low-Level Programming | ARM Assembly, C |
+| Embedded Systems | STM32, ARM Cortex-M |
+| Peripheral Communication | GPIO, UART, Timers, DMA |
+| Hardware Simulation | Digital Logic, ALU, Registers |
 
 ---
 
-## 👨‍💻 Author
+## Technical Objectives
 
-**Name:** Aspasija Cvetkoska  
-**Course:** Computer Organization  
-**Year:** 2025  
-**Institution:** Faculty of Computer and Information Science, University of Ljubljana  
-
----
-
-> _"To understand computers, you must think like one."_ 🧠
+- Explore processor architecture and instruction execution.
+- Develop low-level programming skills.
+- Investigate microprogrammed control mechanisms.
+- Understand embedded hardware and peripheral interaction.
+- Implement hardware-oriented software solutions.
+- Apply analytical thinking and independent problem-solving.
 
 ---
 
-## 📜 License
+## Technical Resources
 
-This repository is the author's original work and is not licensed for copying,
-redistribution, or reuse without permission. All rights reserved. See the
-`LICENSE` file at the repository root for details (Copyright © 2025
-Aspasija Cvetkoska).
+- [ARM Developer Documentation](https://developer.arm.com/documentation)
+- [STM32CubeIDE](https://www.st.com/en/development-tools/stm32cubeide.html)
+- [Logisim Evolution](https://github.com/logisim-evolution/logisim-evolution)
 
-If you need permission to use any part of this repository, please contact the
-repository owner.
+---
+
+## Author
+
+**Aspasija Cvetkoska**
+
+Computer Science and Information Technology
+
+**Year:** 2025
+
+---
+
+## Copyright & Usage Restrictions
+
+**Copyright © 2025 Aspasija Cvetkoska. All rights reserved.**
+
+This repository is maintained as a personal technical portfolio and is intended for demonstration and reference purposes.
+
+No license is granted for copying, modifying, reproducing, redistributing, or reusing the source code or other original materials, except as permitted by applicable law or platform terms.
+
+Submitting any part of this repository as one's own work, including for academic or professional evaluation, constitutes misrepresentation of authorship.
+
+Public visibility does not imply permission to reuse the contents.
+
+For permissions or inquiries, please contact the repository owner.
+
+See the `LICENSE` file for further details.
