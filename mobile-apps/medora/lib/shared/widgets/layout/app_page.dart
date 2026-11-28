@@ -1,15 +1,36 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Provides a consistent foundation for standalone application pages.
+/// Shared foundation for Medora application pages.
 ///
-/// Visual styling is inherited from the global application theme.
+/// Provides a themed Scaffold, safe-area protection
+/// and optional standard page components.
+///
+/// Content layout and scrolling are handled separately
+/// by AppContent when required.
 class AppPage extends StatelessWidget {
-  const AppPage({super.key, required this.body});
+  const AppPage({
+    super.key,
+    required this.body,
+    this.appBar,
+    this.floatingActionButton,
+    this.resizeToAvoidBottomInset = true,
+  });
 
   final Widget body;
 
+  final PreferredSizeWidget? appBar;
+
+  final Widget? floatingActionButton;
+
+  final bool resizeToAvoidBottomInset;
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(body: SafeArea(child: body));
+    return Scaffold(
+      appBar: appBar,
+      floatingActionButton: floatingActionButton,
+      resizeToAvoidBottomInset: resizeToAvoidBottomInset,
+      body: SafeArea(child: body),
+    );
   }
 }
