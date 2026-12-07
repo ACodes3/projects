@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "contact.schema.json",
+  "title": "HealthKitOS Synthetic Contact",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["email", "phone", "synthetic"],
+  "properties": {
+    "email": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["system", "value", "use", "synthetic"],
+      "properties": {
+        "system": {
+          "const": "email"
+        },
+        "value": {
+          "type": "string",
+          "pattern": "^user-[0-9a-f]{12}@healthkitos\\.invalid$"
+        },
+        "use": {
+          "const": "home"
+        },
+        "synthetic": {
+          "const": true
+        }
+      }
+    },
+    "phone": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["system", "value", "use", "synthetic"],
+      "properties": {
+        "system": {
+          "const": "phone"
+        },
+        "value": {
+          "type": "string",
+          "pattern": "^TEST-PHONE-[0-9]{6}$"
+        },
+        "use": {
+          "const": "mobile"
+        },
+        "synthetic": {
+          "const": true
+        }
+      }
+    },
+    "synthetic": {
+      "const": true
+    }
+  }
+}

@@ -1,0 +1,237 @@
+{
+  "generator": "medmock-medical-records",
+  "version": "1.0.0",
+  "options": {
+    "seed": 42,
+    "locale": "sl",
+    "referenceDate": "2026-01-01"
+  },
+  "calls": [
+    {
+      "method": "patient",
+      "options": {
+        "includeAddress": true,
+        "includeContact": true
+      },
+      "saveAs": "patient"
+    },
+    {
+      "method": "encounter",
+      "patient": "patient",
+      "options": {
+        "type": "inpatient",
+        "status": "finished"
+      },
+      "saveAs": "encounter"
+    },
+    {
+      "method": "condition",
+      "patient": "patient",
+      "options": {
+        "encounter": "encounter",
+        "code": "HK-CON-001",
+        "clinicalStatus": "active"
+      },
+      "saveAs": "condition"
+    },
+    {
+      "method": "allergy",
+      "patient": "patient",
+      "options": {
+        "code": "HK-ALG-001",
+        "clinicalStatus": "active",
+        "criticality": "high"
+      },
+      "saveAs": "allergy"
+    },
+    {
+      "method": "medication",
+      "patient": "patient",
+      "options": {
+        "encounter": "encounter",
+        "condition": "condition",
+        "allergies": ["allergy"],
+        "code": "HK-MED-001",
+        "status": "active"
+      },
+      "saveAs": "medication"
+    },
+    {
+      "method": "observation",
+      "patient": "patient",
+      "options": {
+        "encounter": "encounter",
+        "code": "HK-OBS-001"
+      },
+      "appendTo": "observations"
+    },
+    {
+      "method": "observation",
+      "patient": "patient",
+      "options": {
+        "encounter": "encounter",
+        "code": "HK-OBS-004"
+      },
+      "appendTo": "observations"
+    },
+    {
+      "method": "observation",
+      "patient": "patient",
+      "options": {
+        "encounter": "encounter",
+        "code": "HK-OBS-005"
+      },
+      "appendTo": "observations"
+    },
+    {
+      "method": "observation",
+      "patient": "patient",
+      "options": {
+        "encounter": "encounter",
+        "code": "HK-OBS-009"
+      },
+      "appendTo": "observations"
+    }
+  ],
+  "expected": {
+    "patient": {
+      "id": "PAT-A0DA341E1935",
+      "givenName": "Eva",
+      "familyName": "Korošec",
+      "birthDate": "1955-08-29",
+      "age": 70,
+      "administrativeGender": "other",
+      "referenceDate": "2026-01-01",
+      "active": true,
+      "synthetic": true,
+      "address": {
+        "line": ["Primerna pot 190"],
+        "city": "Testni kraj",
+        "postalCode": "TEST-0000",
+        "country": "Slovenija",
+        "countryCode": "SI",
+        "synthetic": true
+      },
+      "contact": {
+        "email": {
+          "system": "email",
+          "value": "user-6cc88145f570@healthkitos.invalid",
+          "use": "home",
+          "synthetic": true
+        },
+        "phone": {
+          "system": "phone",
+          "value": "TEST-PHONE-317939",
+          "use": "mobile",
+          "synthetic": true
+        },
+        "synthetic": true
+      }
+    },
+    "encounter": {
+      "id": "ENC-2961629E5F96",
+      "patientId": "PAT-A0DA341E1935",
+      "type": "inpatient",
+      "status": "finished",
+      "startDate": "2025-08-19",
+      "synthetic": true,
+      "endDate": "2025-08-31"
+    },
+    "condition": {
+      "id": "CON-910B09CAC15A",
+      "patientId": "PAT-A0DA341E1935",
+      "code": "HK-CON-001",
+      "codeSystem": "healthkitos-condition",
+      "display": "Hypertension",
+      "clinicalStatus": "active",
+      "onsetDate": "2025-06-09",
+      "recordedDate": "2025-08-22",
+      "synthetic": true,
+      "encounterId": "ENC-2961629E5F96"
+    },
+    "allergy": {
+      "id": "ALG-481B4C75FBA8",
+      "patientId": "PAT-A0DA341E1935",
+      "code": "HK-ALG-001",
+      "codeSystem": "healthkitos-allergy",
+      "display": "Penicillin",
+      "type": "allergy",
+      "category": "medication",
+      "clinicalStatus": "active",
+      "criticality": "high",
+      "onsetDate": "1998-08-25",
+      "recordedDate": "2025-09-16",
+      "synthetic": true
+    },
+    "medication": {
+      "id": "MED-7043D53B0434",
+      "patientId": "PAT-A0DA341E1935",
+      "code": "HK-MED-001",
+      "codeSystem": "healthkitos-medication",
+      "display": "Amlodipine",
+      "status": "active",
+      "authoredDate": "2025-08-23",
+      "synthetic": true,
+      "encounterId": "ENC-2961629E5F96",
+      "conditionId": "CON-910B09CAC15A"
+    },
+    "observations": [
+      {
+        "id": "OBS-601BE68E949B",
+        "patientId": "PAT-A0DA341E1935",
+        "code": "HK-OBS-001",
+        "codeSystem": "healthkitos-observation",
+        "display": "Heart rate",
+        "category": "vital-signs",
+        "status": "final",
+        "value": 106,
+        "unit": "bpm",
+        "effectiveDate": "2025-08-27",
+        "synthetic": true,
+        "encounterId": "ENC-2961629E5F96"
+      },
+      {
+        "id": "OBS-DEC65E7BCD61",
+        "patientId": "PAT-A0DA341E1935",
+        "code": "HK-OBS-004",
+        "codeSystem": "healthkitos-observation",
+        "display": "Body temperature",
+        "category": "vital-signs",
+        "status": "final",
+        "value": 39.7,
+        "unit": "°C",
+        "effectiveDate": "2025-08-19",
+        "synthetic": true,
+        "encounterId": "ENC-2961629E5F96"
+      },
+      {
+        "id": "OBS-C9D1E0FE72C4",
+        "patientId": "PAT-A0DA341E1935",
+        "code": "HK-OBS-005",
+        "codeSystem": "healthkitos-observation",
+        "display": "Oxygen saturation",
+        "category": "vital-signs",
+        "status": "final",
+        "value": 90,
+        "unit": "%",
+        "effectiveDate": "2025-08-23",
+        "synthetic": true,
+        "encounterId": "ENC-2961629E5F96"
+      },
+      {
+        "id": "OBS-2412D350D440",
+        "patientId": "PAT-A0DA341E1935",
+        "code": "HK-OBS-009",
+        "codeSystem": "healthkitos-observation",
+        "display": "Blood glucose",
+        "category": "laboratory",
+        "status": "final",
+        "value": 11.2,
+        "unit": "mmol/L",
+        "effectiveDate": "2025-08-21",
+        "synthetic": true,
+        "encounterId": "ENC-2961629E5F96"
+      }
+    ]
+  }
+}

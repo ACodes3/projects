@@ -1,0 +1,41 @@
+{
+  "name": "healthkitos",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Open-source healthcare developer toolkit.",
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "pnpm -r build",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "pnpm -r typecheck",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "oxlint packages --deny-warnings",
+    "lint:fix": "oxlint packages --fix",
+    "check": "pnpm lint && pnpm build && pnpm typecheck && pnpm test && pnpm format:check"
+  },
+  "keywords": [
+    "healthkitos",
+    "healthcare",
+    "medical",
+    "fhir",
+    "synthetic-data",
+    "developer-tools",
+    "typescript",
+    "open-source"
+  ],
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "ajv": "^8.20.0",
+    "oxlint": "^1.96.0",
+    "prettier": "^3.10.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

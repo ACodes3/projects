@@ -1,0 +1,62 @@
+[
+  {
+    "code": "HK-ALG-001",
+    "display": "Penicillin",
+    "category": "medication",
+    "type": "allergy"
+  },
+  {
+    "code": "HK-ALG-002",
+    "display": "Peanuts",
+    "category": "food",
+    "type": "allergy"
+  },
+  {
+    "code": "HK-ALG-003",
+    "display": "Latex",
+    "category": "environment",
+    "type": "allergy"
+  },
+  {
+    "code": "HK-ALG-004",
+    "display": "Pollen",
+    "category": "environment",
+    "type": "allergy"
+  },
+  {
+    "code": "HK-ALG-005",
+    "display": "Shellfish",
+    "category": "food",
+    "type": "allergy"
+  },
+  {
+    "code": "HK-ALG-006",
+    "display": "Lactose",
+    "category": "food",
+    "type": "intolerance"
+  },
+  {
+    "code": "HK-ALG-007",
+    "display": "Ibuprofen",
+    "category": "medication",
+    "type": "intolerance"
+  },
+  {
+    "code": "HK-ALG-008",
+    "display": "Bee venom",
+    "category": "environment",
+    "type": "allergy"
+  },
+  {
+    "code": "HK-ALG-009",
+    "display": "Eggs",
+    "category": "food",
+    "type": "allergy"
+  },
+  {
+    "code": "HK-ALG-010",
+    "display": "Tree nuts",
+    "category": "food",
+    "type": "allergy"
+  }
+]

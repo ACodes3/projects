@@ -1,0 +1,83 @@
+[
+  {
+    "code": "HK-OBS-001",
+    "display": "Heart rate",
+    "category": "vital-signs",
+    "unit": "bpm",
+    "min": 45,
+    "max": 140,
+    "precision": 0
+  },
+  {
+    "code": "HK-OBS-002",
+    "display": "Systolic blood pressure",
+    "category": "vital-signs",
+    "unit": "mmHg",
+    "min": 80,
+    "max": 180,
+    "precision": 0
+  },
+  {
+    "code": "HK-OBS-003",
+    "display": "Diastolic blood pressure",
+    "category": "vital-signs",
+    "unit": "mmHg",
+    "min": 45,
+    "max": 110,
+    "precision": 0
+  },
+  {
+    "code": "HK-OBS-004",
+    "display": "Body temperature",
+    "category": "vital-signs",
+    "unit": "°C",
+    "min": 35,
+    "max": 40,
+    "precision": 1
+  },
+  {
+    "code": "HK-OBS-005",
+    "display": "Oxygen saturation",
+    "category": "vital-signs",
+    "unit": "%",
+    "min": 85,
+    "max": 100,
+    "precision": 0
+  },
+  {
+    "code": "HK-OBS-006",
+    "display": "Respiratory rate",
+    "category": "vital-signs",
+    "unit": "breaths/min",
+    "min": 8,
+    "max": 35,
+    "precision": 0
+  },
+  {
+    "code": "HK-OBS-007",
+    "display": "Body weight",
+    "category": "vital-signs",
+    "unit": "kg",
+    "min": 40,
+    "max": 150,
+    "precision": 1
+  },
+  {
+    "code": "HK-OBS-008",
+    "display": "Body height",
+    "category": "vital-signs",
+    "unit": "cm",
+    "min": 140,
+    "max": 210,
+    "precision": 1
+  },
+  {
+    "code": "HK-OBS-009",
+    "display": "Blood glucose",
+    "category": "laboratory",
+    "unit": "mmol/L",
+    "min": 3,
+    "max": 15,
+    "precision": 1
+  }
+]

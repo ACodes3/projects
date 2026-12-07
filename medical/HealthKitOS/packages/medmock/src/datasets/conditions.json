@@ -1,0 +1,42 @@
+[
+  {
+    "code": "HK-CON-001",
+    "display": "Hypertension"
+  },
+  {
+    "code": "HK-CON-002",
+    "display": "Type 2 diabetes mellitus"
+  },
+  {
+    "code": "HK-CON-003",
+    "display": "Asthma"
+  },
+  {
+    "code": "HK-CON-004",
+    "display": "Migraine"
+  },
+  {
+    "code": "HK-CON-005",
+    "display": "Osteoarthritis"
+  },
+  {
+    "code": "HK-CON-006",
+    "display": "Hypothyroidism"
+  },
+  {
+    "code": "HK-CON-007",
+    "display": "Anemia"
+  },
+  {
+    "code": "HK-CON-008",
+    "display": "Allergic rhinitis"
+  },
+  {
+    "code": "HK-CON-009",
+    "display": "Gastroesophageal reflux disease"
+  },
+  {
+    "code": "HK-CON-010",
+    "display": "Acute upper respiratory infection"
+  }
+]

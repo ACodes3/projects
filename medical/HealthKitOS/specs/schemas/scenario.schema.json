@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "scenario.schema.json",
+  "title": "HealthKitOS Synthetic Scenario Dataset",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "patients",
+    "encounters",
+    "conditions",
+    "allergies",
+    "medications",
+    "observations",
+    "synthetic"
+  ],
+  "properties": {
+    "patients": {
+      "type": "array",
+      "items": {
+        "$ref": "patient.schema.json"
+      }
+    },
+    "encounters": {
+      "type": "array",
+      "items": {
+        "$ref": "encounter.schema.json"
+      }
+    },
+    "conditions": {
+      "type": "array",
+      "items": {
+        "$ref": "condition.schema.json"
+      }
+    },
+    "allergies": {
+      "type": "array",
+      "items": {
+        "$ref": "allergy.schema.json"
+      }
+    },
+    "medications": {
+      "type": "array",
+      "items": {
+        "$ref": "medication.schema.json"
+      }
+    },
+    "observations": {
+      "type": "array",
+      "items": {
+        "$ref": "observation.schema.json"
+      }
+    },
+    "synthetic": {
+      "const": true
+    }
+  }
+}

@@ -1,0 +1,52 @@
+[
+  {
+    "code": "HK-MED-001",
+    "display": "Amlodipine",
+    "excludedAllergyCodes": []
+  },
+  {
+    "code": "HK-MED-002",
+    "display": "Metformin",
+    "excludedAllergyCodes": []
+  },
+  {
+    "code": "HK-MED-003",
+    "display": "Paracetamol",
+    "excludedAllergyCodes": []
+  },
+  {
+    "code": "HK-MED-004",
+    "display": "Penicillin",
+    "excludedAllergyCodes": ["HK-ALG-001"]
+  },
+  {
+    "code": "HK-MED-005",
+    "display": "Ibuprofen",
+    "excludedAllergyCodes": ["HK-ALG-007"]
+  },
+  {
+    "code": "HK-MED-006",
+    "display": "Omeprazole",
+    "excludedAllergyCodes": []
+  },
+  {
+    "code": "HK-MED-007",
+    "display": "Levothyroxine",
+    "excludedAllergyCodes": []
+  },
+  {
+    "code": "HK-MED-008",
+    "display": "Cetirizine",
+    "excludedAllergyCodes": []
+  },
+  {
+    "code": "HK-MED-009",
+    "display": "Salbutamol",
+    "excludedAllergyCodes": []
+  },
+  {
+    "code": "HK-MED-010",
+    "display": "Atorvastatin",
+    "excludedAllergyCodes": []
+  }
+]

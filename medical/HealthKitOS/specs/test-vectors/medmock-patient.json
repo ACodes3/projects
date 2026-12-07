@@ -1,0 +1,51 @@
+{
+  "generator": "medmock-patient",
+  "version": "1.0.0",
+  "vectors": [
+    {
+      "options": {
+        "seed": 42,
+        "locale": "sl",
+        "referenceDate": "2026-01-01"
+      },
+      "patientOptions": {
+        "includeAddress": true,
+        "includeContact": true
+      },
+      "expected": {
+        "id": "PAT-A0DA341E1935",
+        "givenName": "Eva",
+        "familyName": "Korošec",
+        "birthDate": "1955-08-29",
+        "age": 70,
+        "administrativeGender": "other",
+        "referenceDate": "2026-01-01",
+        "active": true,
+        "synthetic": true,
+        "address": {
+          "line": ["Primerna pot 190"],
+          "city": "Testni kraj",
+          "postalCode": "TEST-0000",
+          "country": "Slovenija",
+          "countryCode": "SI",
+          "synthetic": true
+        },
+        "contact": {
+          "email": {
+            "system": "email",
+            "value": "user-6cc88145f570@healthkitos.invalid",
+            "use": "home",
+            "synthetic": true
+          },
+          "phone": {
+            "system": "phone",
+            "value": "TEST-PHONE-317939",
+            "use": "mobile",
+            "synthetic": true
+          },
+          "synthetic": true
+        }
+      }
+    }
+  ]
+}

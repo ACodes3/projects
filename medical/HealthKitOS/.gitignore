@@ -1,0 +1,47 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+build/
+*.tsbuildinfo
+
+# Testing
+coverage/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+# Cache
+.cache/
+.turbo/
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+
+# Temporary files
+tmp/
+temp/
+
+# Local healthcare data
+private-data/
+local-data/
+
+# Generated datasets
+generated-data/
+
+# AI LLM context file
+context.txt
+
+/output/

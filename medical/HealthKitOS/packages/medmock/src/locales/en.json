@@ -1,0 +1,60 @@
+{
+  "givenNames": [
+    "James",
+    "Oliver",
+    "William",
+    "Noah",
+    "Henry",
+    "Lucas",
+    "Benjamin",
+    "Ethan",
+    "Daniel",
+    "Alexander",
+    "Emma",
+    "Olivia",
+    "Amelia",
+    "Charlotte",
+    "Sophia",
+    "Isabella",
+    "Mia",
+    "Grace",
+    "Alice",
+    "Emily"
+  ],
+  "familyNames": [
+    "Smith",
+    "Johnson",
+    "Williams",
+    "Brown",
+    "Jones",
+    "Miller",
+    "Wilson",
+    "Taylor",
+    "Anderson",
+    "Thomas",
+    "Martin",
+    "White",
+    "Harris",
+    "Clark",
+    "Lewis",
+    "Walker",
+    "Hall",
+    "Young",
+    "Bennett",
+    "Wright"
+  ],
+  "address": {
+    "streetNames": [
+      "Example Street",
+      "Sample Road",
+      "Demo Avenue",
+      "Fixture Lane",
+      "Test Crescent"
+    ],
+    "cities": ["Example City", "Sample Town", "Demo Village"],
+    "postalCode": "TEST-0000",
+    "country": "United Kingdom",
+    "countryCode": "GB",
+    "houseNumberPosition": "before"
+  }
+}
