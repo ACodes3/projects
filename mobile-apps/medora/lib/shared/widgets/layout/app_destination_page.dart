@@ -3,7 +3,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/theme/app_spacing.dart';
 import 'app_content.dart';
 import 'app_page.dart';
-import 'app_page_header.dart';
 
 /// Shared layout for Medora's primary destinations.
 class AppDestinationPage extends StatelessWidget {
@@ -14,7 +13,7 @@ class AppDestinationPage extends StatelessWidget {
     this.headerGap = AppSpacing.sectionGap,
   });
 
-  final AppPageHeader header;
+  final Widget header;
   final Widget child;
   final double headerGap;
 

@@ -5,7 +5,7 @@ import '../../../core/theme/app_sizes.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme_extensions.dart';
 
-/// Shared conventional and compact page headers.
+/// Shared conventional, centered and compact page headers.
 class AppPageHeader extends StatelessWidget {
   const AppPageHeader({
     super.key,
@@ -14,21 +14,28 @@ class AppPageHeader extends StatelessWidget {
     this.leading,
     this.trailing,
     this.compact = false,
+    this.centered = false,
     this.onTitleTap,
   }) : assert(title != ''),
-       assert(compact || onTitleTap == null);
+       assert(compact || onTitleTap == null),
+       assert(!compact || !centered);
 
   final String title;
   final String? subtitle;
   final Widget? leading;
   final Widget? trailing;
   final bool compact;
+  final bool centered;
   final VoidCallback? onTitleTap;
 
   @override
   Widget build(BuildContext context) {
     if (compact) {
       return _buildCompactHeader(context);
+    }
+
+    if (centered) {
+      return _buildCenteredHeader(context);
     }
 
     final colors = context.appColors;
@@ -66,6 +73,58 @@ class AppPageHeader extends StatelessWidget {
         if (trailing != null) ...[
           const SizedBox(width: AppSpacing.iconTextGap),
           trailing!,
+        ],
+      ],
+    );
+  }
+
+  /// Balanced header with equally sized action slots.
+  Widget _buildCenteredHeader(BuildContext context) {
+    final colors = context.appColors;
+    final typography = context.appText;
+    final subtitleText = subtitle;
+
+    final hasActions = leading != null || trailing != null;
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        if (hasActions) ...[
+          SizedBox(width: AppSizes.minTouchTarget, child: leading),
+          const SizedBox(width: AppSpacing.sm),
+        ],
+
+        Expanded(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Semantics(
+                header: true,
+                child: Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: typography.titleMedium,
+                ),
+              ),
+
+              if (subtitleText != null && subtitleText.trim().isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  subtitleText,
+                  textAlign: TextAlign.center,
+                  style: typography.bodyMedium?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+
+        if (hasActions) ...[
+          const SizedBox(width: AppSpacing.sm),
+          SizedBox(width: AppSizes.minTouchTarget, child: trailing),
         ],
       ],
     );

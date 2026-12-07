@@ -14,6 +14,13 @@ import 'package:medora/features/dashboard/presentation/widgets/dashboard_quick_a
 import 'package:medora/features/dashboard/presentation/widgets/dashboard_scheduled_card.dart';
 import 'package:medora/features/dashboard/presentation/widgets/dashboard_treatment_overview.dart';
 import 'package:medora/features/medications/presentation/pages/medications_page.dart';
+import 'package:medora/features/medications/presentation/widgets/filters/medications_filters.dart';
+import 'package:medora/features/medications/presentation/widgets/header/medications_header.dart';
+import 'package:medora/features/medications/presentation/widgets/medication_card/medication_card.dart';
+import 'package:medora/features/medications/presentation/widgets/medication_list/medication_list_empty_state.dart';
+import 'package:medora/features/medications/presentation/widgets/medication_list/medications_list.dart';
+import 'package:medora/features/medications/presentation/widgets/overview/medications_overview.dart';
+import 'package:medora/features/medications/presentation/widgets/search/medications_search.dart';
 import 'package:medora/features/profile/presentation/pages/profile_page.dart';
 import 'package:medora/features/records/presentation/pages/records_page.dart';
 import 'package:medora/features/schedule/presentation/pages/schedule_page.dart';
@@ -40,7 +47,7 @@ void main() {
       destination: AppDestination.medications,
       page: MedicationsPage(),
       title: 'Medications',
-      subtitle: 'Manage your medications and treatments',
+      subtitle: null,
       contentTitle: 'Your medications',
     ),
     (
@@ -101,11 +108,9 @@ void main() {
         tester,
       ) async {
         final container = await pumpApp(tester);
-
         final router = container.read(appRouterProvider);
 
         router.goNamed(item.destination.routeName);
-
         await tester.pumpAndSettle();
 
         final pageFinder = find.byType(item.page.runtimeType);
@@ -141,8 +146,6 @@ void main() {
 
         expect(withinPage(find.text(item.contentTitle)), findsOneWidget);
 
-        // Page typography must inherit the existing
-        // application theme without a font override.
         final pageTheme = Theme.of(tester.element(headerFinder));
 
         final navigationTheme = Theme.of(
@@ -151,9 +154,11 @@ void main() {
 
         expect(pageTheme.textTheme, navigationTheme.textTheme);
 
-        if (item.destination == AppDestination.home) {
-          expect(header.compact, isTrue);
+        expect(header.compact, item.destination == AppDestination.home);
 
+        expect(header.centered, item.destination == AppDestination.medications);
+
+        if (item.destination == AppDestination.home) {
           expect(
             withinPage(find.text('Your personal health companion')),
             findsNothing,
@@ -203,9 +208,53 @@ void main() {
           );
 
           expect(withinPage(find.byTooltip('Notifications')), findsOneWidget);
-        } else {
-          expect(header.compact, isFalse);
+        } else if (item.destination == AppDestination.medications) {
+          expect(withinPage(find.byType(MedicationsHeader)), findsOneWidget);
 
+          expect(withinPage(find.byType(MedicationsSearch)), findsOneWidget);
+
+          expect(withinPage(find.byType(MedicationsFilters)), findsOneWidget);
+
+          expect(withinPage(find.byType(MedicationsOverview)), findsOneWidget);
+
+          final listFinder = withinPage(find.byType(MedicationsList));
+
+          expect(listFinder, findsOneWidget);
+
+          final list = tester.widget<MedicationsList>(listFinder);
+
+          expect(list.items, isNull);
+          expect(list.filter, MedicationListFilter.all);
+          expect(list.searchQuery, isEmpty);
+
+          expect(
+            withinPage(find.byType(MedicationListEmptyState)),
+            findsOneWidget,
+          );
+
+          expect(withinPage(find.byType(MedicationCard)), findsNothing);
+
+          expect(withinPage(find.byType(AppEmptyState)), findsNothing);
+
+          expect(withinPage(find.byType(AppCard)), findsOneWidget);
+
+          expect(
+            withinPage(find.text('Medication data unavailable')),
+            findsOneWidget,
+          );
+
+          expect(
+            withinPage(find.text('Manage your medications and treatments')),
+            findsNothing,
+          );
+
+          expect(
+            withinPage(find.byTooltip('Filter medications')),
+            findsOneWidget,
+          );
+
+          expect(withinPage(find.byTooltip('Add medication')), findsOneWidget);
+        } else {
           expect(withinPage(find.byType(AppCard)), findsOneWidget);
 
           expect(withinPage(find.byType(AppEmptyState)), findsOneWidget);
@@ -279,8 +328,6 @@ void main() {
 
           expect(contentFinder, findsOneWidget);
 
-          // Only count vertical page scrolling.
-          // AppWeekStrip has a horizontal scroll view.
           expect(
             find.byWidgetPredicate(
               (widget) =>
@@ -291,7 +338,6 @@ void main() {
           );
 
           await tester.ensureVisible(contentFinder);
-
           await tester.pumpAndSettle();
 
           expect(contentFinder.hitTestable(), findsOneWidget);
@@ -310,7 +356,6 @@ void main() {
         MaterialApp(
           theme: AppTheme.light,
           themeAnimationDuration: Duration.zero,
-
           home: AppPage(
             body: AppContent(
               child: AppWeekStrip(today: DateTime(2026, 12, 31)),
@@ -348,7 +393,6 @@ void main() {
 
       final todaySemantics = find.descendant(
         of: calendar,
-
         matching: find.byWidgetPredicate(
           (widget) =>
               widget is Semantics &&
@@ -357,7 +401,6 @@ void main() {
       );
 
       expect(todaySemantics, findsOneWidget);
-
       expect(tester.takeException(), isNull);
     });
 
@@ -373,7 +416,6 @@ void main() {
       final asNeededFinder = find.byType(DashboardAsNeededCard);
 
       expect(scheduledFinder, findsOneWidget);
-
       expect(asNeededFinder, findsOneWidget);
 
       final scheduledRect = tester.getRect(scheduledFinder);
@@ -397,7 +439,6 @@ void main() {
       await setScreenSize(tester, const Size(400, 800));
 
       final container = await pumpApp(tester);
-
       final router = container.read(appRouterProvider);
 
       await tapVisible(
@@ -443,7 +484,6 @@ void main() {
         await setScreenSize(tester, const Size(400, 800));
 
         final container = await pumpApp(tester);
-
         final router = container.read(appRouterProvider);
 
         const actions = [
@@ -508,7 +548,6 @@ void main() {
 
     testWidgets('profile capsule opens the profile page', (tester) async {
       final container = await pumpApp(tester);
-
       final router = container.read(appRouterProvider);
 
       await tapVisible(tester, dashboardContent(find.text('Medora')));
@@ -543,7 +582,6 @@ void main() {
       );
 
       await tester.tap(find.text('Close'));
-
       await tester.pumpAndSettle();
 
       expect(find.byType(AlertDialog), findsNothing);
