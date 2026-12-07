@@ -15,6 +15,8 @@ This repository serves as a **software engineering and computer systems portfoli
 | [DevOps](devops/)                          | Infrastructure, containerization, orchestration, and development automation.                                  |
 | [Desktop](desktop/)                        | Desktop applications and cross-platform or operating-system-specific software.                                |
 | [Hardware & Embedded Systems](hardware/)   | Processor architecture, microprogramming, digital logic simulation, ARM Assembly, and STM32 embedded systems. |
+| [Mobile applications](mobile-apps/)   | Mobile application development projects.  |
+| [Medical applications and projects](medical/)   | Special projects related to medicine. |
 
 ## Selected Full-Stack Projects
 
