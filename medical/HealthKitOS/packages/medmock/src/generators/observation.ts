@@ -1,4 +1,4 @@
-import { fromEpochDay, toEpochDay } from '@healthkitos/core';
+import { fromEpochDay } from '@healthkitos/core';
 
 import type { RandomGenerator } from '@healthkitos/core';
 
@@ -14,6 +14,8 @@ import type {
 
 import type { Patient } from '../models/patient.js';
 
+import { validatePatientReference, validateEncounterReference } from '../validators/references.js';
+
 function validateDefinition(definition: (typeof observations)[number]): ObservationDefinition {
   const { category, min, max, precision } = definition;
 
@@ -22,7 +24,7 @@ function validateDefinition(definition: (typeof observations)[number]): Observat
   }
 
   if (!Number.isInteger(precision) || precision < 0 || precision > 6) {
-    throw new RangeError('Invalid observation precision.');
+    throw new RangeError('Invalid observation catalog precision.');
   }
 
   const scale = 10 ** precision;
@@ -50,16 +52,9 @@ export function generateObservation(
   patient: Patient,
   options: ObservationOptions = {},
 ): Observation {
-  if (patient.synthetic !== true || !/^PAT-[0-9A-F]{12}$/.test(patient.id)) {
-    throw new RangeError('Invalid synthetic patient reference.');
-  }
+  const bounds = validatePatientReference(patient, referenceDate);
 
-  const birthDay = toEpochDay(patient.birthDate);
-  const referenceDay = toEpochDay(referenceDate);
-
-  if (birthDay > referenceDay) {
-    throw new RangeError('Patient birth date cannot follow the reference date.');
-  }
+  const { birthDay, referenceDay } = bounds;
 
   if (options.category !== undefined && !OBSERVATION_CATEGORIES.includes(options.category)) {
     throw new RangeError('Invalid observation category.');
@@ -70,12 +65,12 @@ export function generateObservation(
   }
 
   if (options.value !== undefined) {
-    if (options.code === undefined) {
-      throw new RangeError('An explicit observation value requires a code.');
-    }
-
     if (!Number.isFinite(options.value)) {
       throw new RangeError('Observation value must be finite.');
+    }
+
+    if (options.code === undefined) {
+      throw new RangeError('An explicit observation value requires an observation code.');
     }
   }
 
@@ -86,33 +81,10 @@ export function generateObservation(
   const encounter = options.encounter;
 
   if (encounter !== undefined) {
-    if (
-      encounter.synthetic !== true ||
-      !/^ENC-[0-9A-F]{12}$/.test(encounter.id) ||
-      encounter.patientId !== patient.id
-    ) {
-      throw new RangeError('Invalid encounter reference.');
-    }
+    const encounterBounds = validateEncounterReference(encounter, patient, bounds);
 
-    if (encounter.status !== 'finished' && encounter.status !== 'in-progress') {
-      throw new RangeError('Invalid observation encounter status.');
-    }
-
-    earliestDay = toEpochDay(encounter.startDate);
-
-    if (encounter.status === 'finished') {
-      if (encounter.endDate === undefined) {
-        throw new RangeError('Finished encounter requires an end date.');
-      }
-
-      latestDay = toEpochDay(encounter.endDate);
-    } else if (encounter.endDate !== undefined) {
-      throw new RangeError('In-progress encounter cannot have an end date.');
-    }
-
-    if (earliestDay < birthDay || earliestDay > latestDay || latestDay > referenceDay) {
-      throw new RangeError('Invalid encounter chronology.');
-    }
+    earliestDay = encounterBounds.earliestDay;
+    latestDay = encounterBounds.latestDay;
   }
 
   const candidates = catalog.filter(
@@ -127,11 +99,13 @@ export function generateObservation(
 
   const definition = options.code === undefined ? random.pick(candidates) : candidates[0]!;
 
-  const scale = 10 ** definition.precision;
+  const status = options.status ?? 'final';
 
   const id = random.identifier('OBS');
 
   const effectiveDay = random.integer(earliestDay, latestDay);
+
+  const scale = 10 ** definition.precision;
 
   const value =
     options.value ?? random.integer(definition.min * scale, definition.max * scale) / scale;
@@ -143,7 +117,7 @@ export function generateObservation(
     codeSystem: 'healthkitos-observation',
     display: definition.display,
     category: definition.category,
-    status: options.status ?? 'final',
+    status,
     value,
     unit: definition.unit,
     effectiveDate: fromEpochDay(effectiveDay),

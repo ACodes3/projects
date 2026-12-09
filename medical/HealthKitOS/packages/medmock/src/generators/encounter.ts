@@ -8,22 +8,15 @@ import type { Encounter, EncounterOptions } from '../models/encounter.js';
 
 import type { Patient } from '../models/patient.js';
 
+import { validatePatientReference } from '../validators/references.js';
+
 export function generateEncounter(
   random: RandomGenerator,
   referenceDate: string,
   patient: Patient,
   options: EncounterOptions = {},
 ): Encounter {
-  if (patient.synthetic !== true || !/^PAT-[0-9A-F]{12}$/.test(patient.id)) {
-    throw new RangeError('Invalid synthetic patient reference.');
-  }
-
-  const birthDay = toEpochDay(patient.birthDate);
-  const referenceDay = toEpochDay(referenceDate);
-
-  if (birthDay > referenceDay) {
-    throw new RangeError('Patient birth date cannot follow the reference date.');
-  }
+  const { birthDay, referenceDay } = validatePatientReference(patient, referenceDate);
 
   if (options.type !== undefined && !ENCOUNTER_TYPES.includes(options.type)) {
     throw new RangeError('Invalid encounter type.');

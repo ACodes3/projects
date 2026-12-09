@@ -1,3 +1,5 @@
+// packages/medmock/src/index.ts
+
 export { MedMock } from './medmock.js';
 
 export { SUPPORTED_LOCALES } from './locales/index.js';
@@ -73,3 +75,21 @@ export type { ScenarioDataset, ScenarioOptions } from './models/scenario.js';
 export { exportJSON, exportCSV } from './exporters/index.js';
 
 export type { JSONExportOptions, CSVExport, CSVExportOptions } from './exporters/index.js';
+
+export { validateDataset } from './validators/dataset.js';
+
+export type {
+  ValidationIssue,
+  ValidationIssueCode,
+  DatasetValidationReport,
+} from './validators/dataset.js';
+
+export type * from './models/clinical.js';
+
+export type { GeneratedSocialHistory } from './clinical/history.js';
+
+export type { GeneratedClinicalPatientRecord } from './clinical/record.js';
+
+export { validateClinicalPatient } from './clinical/validate.js';
+
+export { exportClinicalPatientJSON, exportClinicalPatientCSV } from './clinical/export.js';

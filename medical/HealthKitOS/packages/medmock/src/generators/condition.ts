@@ -1,8 +1,10 @@
-import { fromEpochDay, toEpochDay } from '@healthkitos/core';
+import { fromEpochDay } from '@healthkitos/core';
 
 import type { RandomGenerator } from '@healthkitos/core';
 
 import conditions from '../datasets/conditions.json' with { type: 'json' };
+
+import { validatePatientReference, validateEncounterReference } from '../validators/references.js';
 
 import { CONDITION_STATUSES } from '../models/condition.js';
 
@@ -16,16 +18,9 @@ export function generateCondition(
   patient: Patient,
   options: ConditionOptions = {},
 ): Condition {
-  if (patient.synthetic !== true || !/^PAT-[0-9A-F]{12}$/.test(patient.id)) {
-    throw new RangeError('Invalid synthetic patient reference.');
-  }
+  const bounds = validatePatientReference(patient, referenceDate);
 
-  const birthDay = toEpochDay(patient.birthDate);
-  const referenceDay = toEpochDay(referenceDate);
-
-  if (birthDay > referenceDay) {
-    throw new RangeError('Patient birth date cannot follow the reference date.');
-  }
+  const { birthDay, referenceDay } = bounds;
 
   if (
     options.clinicalStatus !== undefined &&
@@ -51,39 +46,10 @@ export function generateCondition(
   const encounter = options.encounter;
 
   if (encounter !== undefined) {
-    if (
-      encounter.synthetic !== true ||
-      !/^ENC-[0-9A-F]{12}$/.test(encounter.id) ||
-      encounter.patientId !== patient.id
-    ) {
-      throw new RangeError('Invalid encounter reference.');
-    }
+    const encounterBounds = validateEncounterReference(encounter, patient, bounds);
 
-    if (encounter.status !== 'finished' && encounter.status !== 'in-progress') {
-      throw new RangeError('Conditions require a finished or in-progress encounter.');
-    }
-
-    const startDay = toEpochDay(encounter.startDate);
-
-    if (encounter.status === 'finished') {
-      if (encounter.endDate === undefined) {
-        throw new RangeError('Finished encounter requires an end date.');
-      }
-
-      latestRecordedDay = toEpochDay(encounter.endDate);
-    } else {
-      if (encounter.endDate !== undefined) {
-        throw new RangeError('In-progress encounter cannot have an end date.');
-      }
-
-      latestRecordedDay = referenceDay;
-    }
-
-    if (startDay < birthDay || startDay > latestRecordedDay || latestRecordedDay > referenceDay) {
-      throw new RangeError('Invalid encounter chronology.');
-    }
-
-    earliestRecordedDay = startDay;
+    earliestRecordedDay = encounterBounds.earliestDay;
+    latestRecordedDay = encounterBounds.latestDay;
   }
 
   const definition = selected ?? random.pick(conditions);

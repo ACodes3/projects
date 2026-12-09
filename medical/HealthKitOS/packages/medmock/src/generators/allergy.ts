@@ -1,8 +1,10 @@
-import { fromEpochDay, toEpochDay } from '@healthkitos/core';
+import { fromEpochDay } from '@healthkitos/core';
 
 import type { RandomGenerator } from '@healthkitos/core';
 
 import allergies from '../datasets/allergies.json' with { type: 'json' };
+
+import { validatePatientReference } from '../validators/references.js';
 
 import {
   ALLERGY_TYPES,
@@ -41,16 +43,7 @@ export function generateAllergy(
   patient: Patient,
   options: AllergyOptions = {},
 ): Allergy {
-  if (patient.synthetic !== true || !/^PAT-[0-9A-F]{12}$/.test(patient.id)) {
-    throw new RangeError('Invalid synthetic patient reference.');
-  }
-
-  const birthDay = toEpochDay(patient.birthDate);
-  const referenceDay = toEpochDay(referenceDate);
-
-  if (birthDay > referenceDay) {
-    throw new RangeError('Patient birth date cannot follow the reference date.');
-  }
+  const { birthDay, referenceDay } = validatePatientReference(patient, referenceDate);
 
   if (options.type !== undefined && !ALLERGY_TYPES.includes(options.type)) {
     throw new RangeError('Invalid allergy type.');

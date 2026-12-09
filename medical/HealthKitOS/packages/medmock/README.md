@@ -72,6 +72,11 @@ Part of the HealthKitOS ecosystem.
 - Complete scenario dataset schema
 - Automated structural contract validation
 - Versioned medical record reference fixtures
+- Semantic dataset validation
+- Dataset-wide reference integrity checks
+- Chronological consistency validation
+- Terminology catalog validation
+- Structured validation reports
 
 ## Usage
 
@@ -1105,6 +1110,91 @@ be documented.
 
 Generated records are intended for software
 development and testing, not clinical use.
+
+## Semantic Dataset Validation
+
+MedMock provides semantic validation for
+interconnected synthetic healthcare datasets.
+
+### Usage
+
+```typescript
+import { MedMock, validateDataset } from '@healthkitos/medmock';
+
+const mock = new MedMock({
+  seed: 42,
+  referenceDate: '2026-01-01',
+});
+
+const dataset = mock.scenario({
+  patientCount: 1000,
+});
+
+const report = validateDataset(dataset);
+
+console.log(report.valid);
+console.log(report.issues);
+```
+
+### Validation Rules
+
+- Dataset-wide identifier uniqueness.
+- Patient reference integrity.
+- Encounter reference integrity.
+- Condition reference integrity.
+- Cross-patient reference detection.
+- Calendar date validity.
+- Chronological consistency.
+- Patient age consistency.
+- Status-dependent date requirements.
+- Terminology catalog consistency.
+- Finite observation values.
+- Limited allergy fixture conflict detection.
+
+### Validation Reports
+
+Validation returns a report containing:
+
+- valid
+- issues
+
+Each issue contains:
+
+- code
+- collection
+- recordId
+- field
+- message
+
+The validator collects multiple issues without
+modifying the source dataset.
+
+### Structural and Semantic Validation
+
+JSON Schema validation checks record structure.
+
+Semantic validation checks relationships and
+consistency between records.
+
+Semantic validation expects a structurally
+valid ScenarioDataset.
+
+### Reproducibility
+
+Validation does not consume random values.
+
+Equivalent datasets produce equivalent reports.
+
+### Limitations
+
+Validation does not establish clinical accuracy,
+medication safety or regulatory compliance.
+
+Allergy conflict detection is limited to explicit
+internal catalog exclusion rules.
+
+Generated data and validation reports are intended
+for software development and testing only.
 
 ## Roadmap
 
