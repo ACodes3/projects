@@ -24,6 +24,8 @@ import 'package:medora/features/medications/presentation/widgets/search/medicati
 import 'package:medora/features/profile/presentation/pages/profile_page.dart';
 import 'package:medora/features/records/presentation/pages/records_page.dart';
 import 'package:medora/features/schedule/presentation/pages/schedule_page.dart';
+import 'package:medora/features/schedule/presentation/widgets/calendar/schedule_month_switcher.dart';
+import 'package:medora/features/schedule/presentation/widgets/header/schedule_header.dart';
 import 'package:medora/shared/widgets/calendar/app_week_strip.dart';
 import 'package:medora/shared/widgets/cards/app_card.dart';
 import 'package:medora/shared/widgets/cards/app_overview_card.dart';
@@ -54,7 +56,7 @@ void main() {
       destination: AppDestination.schedule,
       page: SchedulePage(),
       title: 'Schedule',
-      subtitle: 'Organize your daily treatment',
+      subtitle: null,
       contentTitle: 'Your treatment schedule',
     ),
     (
@@ -156,7 +158,11 @@ void main() {
 
         expect(header.compact, item.destination == AppDestination.home);
 
-        expect(header.centered, item.destination == AppDestination.medications);
+        expect(
+          header.centered,
+          item.destination == AppDestination.medications ||
+              item.destination == AppDestination.schedule,
+        );
 
         if (item.destination == AppDestination.home) {
           expect(
@@ -254,6 +260,62 @@ void main() {
           );
 
           expect(withinPage(find.byTooltip('Add medication')), findsOneWidget);
+        } else if (item.destination == AppDestination.schedule) {
+          final scheduleHeaderFinder = withinPage(find.byType(ScheduleHeader));
+
+          expect(scheduleHeaderFinder, findsOneWidget);
+
+          final scheduleHeader = tester.widget<ScheduleHeader>(
+            scheduleHeaderFinder,
+          );
+
+          expect(scheduleHeader.onMonthViewTap, isNull);
+
+          final monthSwitcherFinder = withinPage(
+            find.byType(ScheduleMonthSwitcher),
+          );
+
+          expect(monthSwitcherFinder, findsOneWidget);
+
+          final switcher = tester.widget<ScheduleMonthSwitcher>(
+            monthSwitcherFinder,
+          );
+
+          final localizations = MaterialLocalizations.of(
+            tester.element(monthSwitcherFinder),
+          );
+
+          expect(
+            withinPage(
+              find.text(localizations.formatMonthYear(switcher.selectedDate)),
+            ),
+            findsOneWidget,
+          );
+
+          expect(
+            withinPage(
+              find.text(localizations.formatFullDate(switcher.selectedDate)),
+            ),
+            findsOneWidget,
+          );
+
+          expect(
+            withinPage(find.text('Organize your daily treatment')),
+            findsNothing,
+          );
+
+          for (final tooltip in [
+            'Open month view',
+            'Go to today',
+            'Previous month',
+            'Next month',
+          ]) {
+            expect(withinPage(find.byTooltip(tooltip)), findsOneWidget);
+          }
+
+          expect(withinPage(find.byType(AppCard)), findsNWidgets(2));
+
+          expect(withinPage(find.byType(AppEmptyState)), findsOneWidget);
         } else {
           expect(withinPage(find.byType(AppCard)), findsOneWidget);
 
@@ -457,7 +519,6 @@ void main() {
       );
 
       router.goNamed(AppDestination.home.routeName);
-
       await tester.pumpAndSettle();
 
       await tapVisible(
@@ -582,6 +643,7 @@ void main() {
       );
 
       await tester.tap(find.text('Close'));
+
       await tester.pumpAndSettle();
 
       expect(find.byType(AlertDialog), findsNothing);
