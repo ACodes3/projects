@@ -2140,10 +2140,13 @@ constraints.
 - [x] MedMock longitudinal clinical generation integration
 - [x] Shared calendar consistency utilities
 - [x] Shared deterministic generation contracts
-- [ ] FHIR Faker integration
+- [x] FHIR Faker integration on the feature branch (merge pending)
 - [ ] HealthLint integration
 - [ ] Additional programming language implementations
 - [ ] First public npm release
+
+The [FHIR Faker package](../fhir-faker/README.md) consumes Core utilities directly and through
+MedMock. Core does not depend on either higher-level package.
 
 ## Security
 

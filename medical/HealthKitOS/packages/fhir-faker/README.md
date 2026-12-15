@@ -4,15 +4,17 @@ Deterministic FHIR R4 resources and synthetic healthcare interoperability fixtur
 
 ## Status
 
-Early development, version `0.0.1`. Terminology, resource identities, Patient and Encounter
-fixture generation, and Patient/Encounter mapping are implemented. Condition and AllergyIntolerance
-fixture generation and mapping are also implemented, together with MedicationRequest and modeled
-clinical dosage mapping. Observation fixtures, clinical vital-sign conversion, and laboratory
-DiagnosticReport, Specimen and analyte Observation conversion are implemented, together with
-Procedure, Immunization, FamilyMemberHistory, social-history Observation and DocumentReference mapping. Complete
-clinical patient and population assembly is implemented. Bundles, general FHIR validation and
-serialization remain planned.
-The package is private within the HealthKitOS pnpm workspace and has not been published to npm.
+Version `0.0.1`, private pnpm workspace package. The Phase 3 feature implementation includes all
+12 generated clinical resource types, four minimal supporting resource types, Composition and
+five Bundle workflows, offline validation, 25 controlled defects, JSON and NDJSON serialization,
+fixed reference vectors and standalone functional acceptance. Phase 3.19 documents this feature
+branch; Phase 3.20 integration and eventual npm publication remain separate.
+
+- [Public API reference](docs/API.md)
+- [Architecture and specification index](docs/ARCHITECTURE.md)
+- [Integration recipes and troubleshooting](docs/USAGE.md)
+- [Development changelog](CHANGELOG.md)
+- [Acceptance procedure](../../specs/acceptance/fhir-end-to-end.md)
 
 ## Overview
 
@@ -102,9 +104,9 @@ const measurements = record.observations.map(mapVitalMeasurement);
 
 Each mapped measurement contains a `code`, a `valueQuantity` and a `bloodPressureComponent`
 flag. This is intermediate mapping data, not a FHIR Observation resource. The two blood pressure
-measurements must be assembled into one component-based Observation by a later resource mapper.
+measurements must be assembled into one component-based Observation by the implemented observation mapper (`mapBloodPressure` or `mapClinicalObservations`).
 
-## Public API
+## Terminology API
 
 | Export                                                | Purpose                                                           |
 | ----------------------------------------------------- | ----------------------------------------------------------------- |
@@ -528,6 +530,10 @@ entries are rejected. The caller must explicitly declare every referenced resour
 batch via `existingTargets`; that declaration is not a server existence check.
 
 ```typescript
+import { FhirFaker, createBundle } from '@healthkitos/fhir-faker';
+
+const faker = new FhirFaker({ seed: 42, locale: 'sl', referenceDate: '2026-12-09' });
+const result = faker.clinicalPatient();
 const patients = faker.clinicalPopulation(5).resources.filter((r) => r.resourceType === 'Patient');
 const batch = createBundle(patients, { id: 'B-batch-42', type: 'batch', method: 'POST' });
 const observations = result.resources.filter((r) => r.resourceType === 'Observation');
@@ -556,7 +562,15 @@ a Composition author. The example uses a clearly designated synthetic test autho
 the caller, not an inferred clinical practitioner.
 
 ```typescript
-import { createDocumentBundle, createSyntheticMeta } from '@healthkitos/fhir-faker';
+import {
+  FhirFaker,
+  createDocumentBundle,
+  createSyntheticMeta,
+  createFhirReference,
+} from '@healthkitos/fhir-faker';
+
+const faker = new FhirFaker({ seed: 42, locale: 'sl', referenceDate: '2026-12-09' });
+const result = faker.clinicalPatient();
 
 const author = {
   resourceType: 'Organization' as const,
@@ -615,8 +629,9 @@ mapping contract, mapping version and fallback rules.
 
 ## Validation and Limitations
 
-The current functions perform limited input checks. They do not comprehensively validate FHIR resources,
-profiles, value sets or clinical correctness. No claim of official FHIR conformance is made.
+The offline validation engine checks the generated structural and semantic subset. It does not
+comprehensively validate arbitrary FHIR resources, profiles, value sets or clinical correctness.
+No claim of official FHIR conformance is made.
 Standardized laboratory, condition, allergy, medication, procedure and vaccine concept mappings are
 not yet included. Known laboratory units can already be mapped by `toFhirQuantity`.
 
@@ -631,7 +646,7 @@ Do not use generated data for clinical care. Do not use real patient information
 MIT for HealthKitOS code. See [third-party notices](./THIRD-PARTY-NOTICES.md) for FHIR, LOINC and UCUM
 references and licensing information.
 
-## Phase 3.14 — Generated FHIR R4 validation
+## Generated FHIR R4 validation
 
 The offline validators accept `unknown` inputs and return structured reports rather than
 throwing for malformed fixture data. They validate the HealthKitOS-generated subset, not
@@ -679,7 +694,7 @@ including arbitrary extensions, version-specific references and unsupported choi
 The four supporting author/location schemas are minimal, not complete R4 resource profiles.
 The clinical checks are modeled fixture consistency rules, not clinical advice. The original
 MedMock source remains the authority for source-only treatment exclusions, scheduling rules and
-clinical eligibility. See `specs/algorithms/fhir-validation.md` for the precise validation scope.
+clinical eligibility. See [the validation specification](../../specs/algorithms/fhir-validation.md) for the precise validation scope.
 
 ## Controlled invalid FHIR fixtures
 
@@ -712,13 +727,21 @@ Each invocation requires an initially valid resource, dataset or Bundle; selects
 
 `FHIR_DEFECT_CODES` lists the 25 supported defect names in stable order. By default the first applicable resource in input order is chosen. Pass `{ target: { resourceType, id } }` for explicit selection. Bundle-entry mutations use entry-resource identity; `invalid-search-total` and `missing-document-identifier` use the Bundle identity. `existingTargets` carries the same explicit batch context as `validateFHIRBundle`. An invalid baseline, unsupported defect, incompatible scope, missing target or failed diagnostic contract throws rather than silently returning a valid fixture.
 
-Broken-reference defects require closed dataset or non-search Bundle validation. Missing targets on a partial search page are warnings, not errors. Cross-patient reference injection requires a dataset with multiple patients and an encounter-linked subject. Duplicate-resource and missing-target operations apply to dataset arrays. See `specs/algorithms/fhir-invalid-fixtures.md` for the complete defect catalog, applicability, and versioned behavior. These are synthetic offline rejection tests; never submit deliberately invalid fixtures to clinical production systems.
+Broken-reference defects require closed dataset or non-search Bundle validation. Missing targets on a partial search page are warnings, not errors. Cross-patient reference injection requires a dataset with multiple patients and an encounter-linked subject. Duplicate-resource and missing-target operations apply to dataset arrays. See [the invalid fixture specification](../../specs/algorithms/fhir-invalid-fixtures.md) for the complete defect catalog, applicability, and versioned behavior. These are synthetic offline rejection tests; never submit deliberately invalid fixtures to clinical production systems.
 
 ### FHIR JSON and NDJSON exports
 
 Use `exportFHIRJSON`, `exportFHIRNDJSON` and `exportFHIRNDJSONByType` on a resource, flat resource array or Bundle, not the clinical result or invalid-fixture wrapper. Export validates the supplied HealthKitOS R4 subset before serialization. Warnings are accepted; errors throw `FhirExportError` with its structured `report`.
 
 ```ts
+import {
+  FhirFaker,
+  exportFHIRJSON,
+  exportFHIRNDJSON,
+  exportFHIRNDJSONByType,
+} from '@healthkitos/fhir-faker';
+
+const faker = new FhirFaker({ seed: 42, locale: 'sl', referenceDate: '2026-12-09' });
 const clinical = faker.clinicalPatient();
 const json = exportFHIRJSON(clinical.resources, { pretty: true });
 const ndjson = exportFHIRNDJSON(clinical.resources);
@@ -731,3 +754,11 @@ JSON is compact by default (two-space indentation with `pretty: true`); no final
 Bundles are kept as a single resource by default. `bundleMode: 'entries'` explicitly drops the envelope, including entry request/search metadata, full URLs and document identifiers. No references are rewritten. A partial search page can still refer to absent resources; a batch referencing existing destination resources requires `existingTargets` declarations. For intentional negative tests, pass the invalid fixture's `.fixture` with `allowInvalid: true`, retaining its manifest separately. Non-JSON inputs and wrapper objects are never accepted.
 
 These are in-memory serializers, not a FHIR server, Bulk Data export protocol or filesystem writer. See [the export specification](../../specs/algorithms/fhir-exports.md) for precise contracts.
+
+## Reference vectors and acceptance
+
+The [reference-vector specification](../../specs/algorithms/fhir-reference-vectors.md) defines
+24 fixed executable cases. Run `pnpm check` to compare them without regenerating snapshots.
+The [standalone acceptance procedure](../../specs/acceptance/fhir-end-to-end.md) covers 208 matrix
+patients, all Bundle workflows, negative tests and persisted file round trips. It is a separate
+command after the workspace quality gate. See the [usage guide](docs/USAGE.md) for exact commands.

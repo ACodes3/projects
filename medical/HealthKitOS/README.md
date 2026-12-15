@@ -13,12 +13,12 @@ healthcare services.
 
 ## Packages
 
-| Package                   | Description                                                                                | Status      |
-| ------------------------- | ------------------------------------------------------------------------------------------ | ----------- |
-| `@healthkitos/core`       | Shared random generation, identifier generation and calendar utilities                     | Implemented |
-| `@healthkitos/medmock`    | Synthetic patient records, longitudinal clinical histories, validation and dataset exports | Implemented |
-| `@healthkitos/fhir-faker` | Synthetic FHIR resources                                                                   | Planned     |
-| `@healthkitos/healthlint` | Healthcare data linting                                                                    | Planned     |
+| Package                   | Description                                                                                | Status                                             |
+| ------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------- |
+| `@healthkitos/core`       | Shared random generation, identifier generation and calendar utilities                     | Implemented                                        |
+| `@healthkitos/medmock`    | Synthetic patient records, longitudinal clinical histories, validation and dataset exports | Implemented                                        |
+| `@healthkitos/fhir-faker` | Deterministic FHIR R4 fixtures, Bundles, validation and exports                            | Implemented on feature branch; integration pending |
+| `@healthkitos/healthlint` | Healthcare data linting                                                                    | Planned                                            |
 
 ## Features
 
@@ -37,8 +37,34 @@ healthcare services.
 - Clinical documentation and patient timelines
 - Structural and semantic validation
 - JSON and relational CSV exports
+- FHIR R4 resources, Bundles, offline validation and controlled invalid fixtures
+- FHIR JSON and grouped NDJSON exports
 - Language-independent data contracts and reference fixtures
 - Future multi-language support
+
+## FHIR Faker
+
+FHIR Faker converts synthetic MedMock records into linked HL7 FHIR R4 (4.0.1) resources. It supports
+independent fixtures, full clinical histories and populations, five Bundle workflows, offline
+validation, controlled negative fixtures and JSON/NDJSON exports.
+
+After `pnpm install` and `pnpm build`, run this from the repository root:
+
+```sh
+node --input-type=module -e "import { FhirFaker, validateFHIRDataset } from './packages/fhir-faker/dist/index.js'; const faker = new FhirFaker({ seed: 42, locale: 'sl', referenceDate: '2026-12-09' }); console.log(validateFHIRDataset(faker.clinicalPatient().resources));"
+```
+
+- [FHIR Faker guide](packages/fhir-faker/README.md)
+- [Public API reference](packages/fhir-faker/docs/API.md)
+- [Architecture](packages/fhir-faker/docs/ARCHITECTURE.md)
+- [Integration recipes and troubleshooting](packages/fhir-faker/docs/USAGE.md)
+- [End-to-end acceptance](specs/acceptance/fhir-end-to-end.md)
+- [Development changelog](packages/fhir-faker/CHANGELOG.md)
+- [Documentation verification runner](specs/acceptance/fhir-documentation.mjs)
+
+FHIR Faker validates its generated subset, not arbitrary FHIR profiles or official conformance.
+All packages remain private workspace packages; npm release and feature-branch integration are
+separate milestones.
 
 ## MedMock
 
@@ -233,12 +259,13 @@ require MedMock to be published to a package registry.
 HealthKitOS maintains language-independent specifications
 and reference data in the repository.
 
-| Directory             | Purpose                                             |
-| --------------------- | --------------------------------------------------- |
-| `specs/algorithms/`   | Generation algorithms and behavioral specifications |
-| `specs/datasets/`     | Dataset definitions and localization specifications |
-| `specs/schemas/`      | JSON Schema data contracts                          |
-| `specs/test-vectors/` | Deterministic reference fixtures                    |
+| Directory             | Purpose                                                  |
+| --------------------- | -------------------------------------------------------- |
+| `specs/algorithms/`   | Generation algorithms and behavioral specifications      |
+| `specs/datasets/`     | Dataset definitions and localization specifications      |
+| `specs/schemas/`      | JSON Schema data contracts                               |
+| `specs/test-vectors/` | Deterministic reference fixtures                         |
+| `specs/acceptance/`   | Standalone functional and documentation acceptance gates |
 
 The clinical engine specification is maintained in
 `specs/algorithms/clinical-engine.md`.
@@ -252,7 +279,7 @@ behavior and future language ports.
 - [x] TypeScript workspace
 - [x] Core utilities
 - [x] MedMock
-- [ ] FHIR Faker
+- [x] FHIR Faker implementation (feature branch; merge pending)
 - [ ] HealthLint
 - [ ] Interactive playground
 - [ ] Additional programming languages
