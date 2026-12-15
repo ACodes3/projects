@@ -83,3 +83,11 @@ export type {
   FhirClinicalHistoryResult,
 } from './mappers/history.js';
 export { mapFamilyHistory, mapSocialHistory, mapClinicalHistory } from './mappers/history.js';
+
+export type { FhirClinicalNoteAttachment, FhirDocumentReference } from './types/document.js';
+export type { FhirClinicalDocumentResult } from './mappers/document.js';
+export {
+  mapClinicalNote,
+  mapClinicalDocuments,
+  FHIR_CLINICAL_NOTE_ATTACHMENT_VERSION,
+} from './mappers/document.js';

@@ -410,6 +410,41 @@ FHIR target. The family entry ordinal is an entry key, not a persistent person i
 caller still assembles the Patient and other clinical resources separately. See the
 [history mapping specification](../../specs/algorithms/fhir-history.md).
 
+## Clinical documents
+
+```ts
+import { MedMock } from '@healthkitos/medmock';
+import { mapClinicalNote, mapClinicalDocuments } from '@healthkitos/fhir-faker';
+
+const source = new MedMock({
+  seed: 42,
+  locale: 'sl',
+  referenceDate: '2026-12-09',
+}).clinicalPatient();
+const note = source.clinicalNotes[0];
+if (note !== undefined) console.log(mapClinicalNote(note, source));
+const { resources, registry } = mapClinicalDocuments(source);
+```
+
+Each modeled SOAP note produces one R4 DocumentReference with two inline UTF-8 attachment
+renditions: readable SOAP text and versioned, lossless source JSON. Both retain the original
+four SOAP sections, author role, authored timestamp and all six source reference lists. Attachment
+`size` is measured in decoded bytes, not base64 characters. No external storage, Binary resource,
+additional dependency or invented clinical practitioner is required.
+
+The converter reuses existing Observation and DiagnosticReport alias registries. Combined blood
+pressure references are deduplicated without losing the source IDs in the attachments; laboratory
+panel references resolve to the DiagnosticReport. Missing, incorrectly typed, duplicate, unrelated
+and future source references are rejected. The complete-record converter checks one note per
+encounter and coverage of encounter-local records; the single-note API allows partial notes.
+Both support relative and absolute reference modes. The returned registry contains document
+identities only. The caller still assembles the referenced resources separately.
+
+`DocumentReference.status` is `current`; no draft/signature lifecycle, index creation time,
+individual author identity, custodian or attestation is inferred. This is an embedded document
+attachment workflow, not a document Bundle. See the
+[document mapping specification](../../specs/algorithms/fhir-documents.md).
+
 ## Reproducibility
 
 Terminology mapping is deterministic and does not consume random generator state, depend on the
