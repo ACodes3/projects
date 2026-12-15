@@ -630,3 +630,53 @@ Do not use generated data for clinical care. Do not use real patient information
 
 MIT for HealthKitOS code. See [third-party notices](./THIRD-PARTY-NOTICES.md) for FHIR, LOINC and UCUM
 references and licensing information.
+
+## Phase 3.14 — Generated FHIR R4 validation
+
+The offline validators accept `unknown` inputs and return structured reports rather than
+throwing for malformed fixture data. They validate the HealthKitOS-generated subset, not
+all legal FHIR R4 resources or implementation guides.
+
+```ts
+import {
+  FhirFaker,
+  createBundle,
+  validateFHIRResource,
+  validateFHIRDataset,
+  validateFHIRBundle,
+} from '@healthkitos/fhir-faker';
+
+const faker = new FhirFaker({ seed: 42, locale: 'sl', referenceDate: '2026-12-09' });
+const clinical = faker.clinicalPatient();
+const resourceReport = validateFHIRResource(clinical.patient);
+const datasetReport = validateFHIRDataset(clinical.resources);
+const bundle = createBundle(clinical.resources, { id: 'B-42', type: 'collection' });
+const bundleReport = validateFHIRBundle(bundle);
+
+console.log(resourceReport.valid, datasetReport.valid, bundleReport.valid);
+for (const issue of datasetReport.issues) {
+  console.log(issue.severity, issue.code, issue.path, issue.resource, issue.message);
+}
+```
+
+- `validateFHIRResource` checks the resource structure and reference syntax without requiring
+  referenced resources. Bundle inputs dispatch to `validateFHIRBundle` with default options.
+- `validateFHIRDataset` expects an array of resources and requires a closed reference graph.
+- `validateFHIRBundle` checks entry structure, reference policies and document/search metadata.
+  A batch with external dependencies requires `existingTargets: [{ resourceType, id }]` in the
+  validation options, just as at construction. Declarations are not proof of server state.
+- Missing search-page targets produce `SEARCH_TARGET_NOT_INCLUDED` warnings. A report remains
+  valid if it has no errors. No external server or terminology lookup is attempted.
+
+Reports contain `valid`, `scope`, `issues`, `errorCount`, `warningCount`, `resourceCount` and
+`referenceCount`. Paths are rooted at `$`; references counted are syntactically valid generated
+reference locations (not unique targets). For Bundle reports, resource count is entry count,
+excluding the Bundle wrapper. Malformed JSON may stop further checks to avoid traversing unsafe
+structures. The validator never corrects or regenerates input.
+
+The supported structural schemas deliberately reject fields outside the generated subset,
+including arbitrary extensions, version-specific references and unsupported choice variants.
+The four supporting author/location schemas are minimal, not complete R4 resource profiles.
+The clinical checks are modeled fixture consistency rules, not clinical advice. The original
+MedMock source remains the authority for source-only treatment exclusions, scheduling rules and
+clinical eligibility. See `specs/algorithms/fhir-validation.md` for the precise validation scope.

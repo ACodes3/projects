@@ -137,3 +137,16 @@ export type {
   FhirCompositionOptions,
   FhirCreateDocumentBundleOptions,
 } from './types/bundle.js';
+
+export {
+  validateFHIRResource,
+  validateFHIRDataset,
+  validateFHIRBundle,
+} from './validation/validate.js';
+export type {
+  FhirValidationSeverity,
+  FhirValidationCode,
+  FhirValidationIssue,
+  FhirValidationReport,
+  FhirBundleValidationOptions,
+} from './types/validation.js';
