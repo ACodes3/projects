@@ -165,3 +165,15 @@ export type {
   FhirDefectManifest,
   FhirInvalidFixtureResult,
 } from './types/invalid-fixture.js';
+
+export {
+  exportFHIRJSON,
+  exportFHIRNDJSON,
+  exportFHIRNDJSONByType,
+  FhirExportError,
+} from './exporters/fhir.js';
+export type {
+  FhirExportOptions,
+  FhirJSONExportOptions,
+  FhirNDJSONExportOptions,
+} from './types/export.js';

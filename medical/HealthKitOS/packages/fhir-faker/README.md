@@ -713,3 +713,21 @@ Each invocation requires an initially valid resource, dataset or Bundle; selects
 `FHIR_DEFECT_CODES` lists the 25 supported defect names in stable order. By default the first applicable resource in input order is chosen. Pass `{ target: { resourceType, id } }` for explicit selection. Bundle-entry mutations use entry-resource identity; `invalid-search-total` and `missing-document-identifier` use the Bundle identity. `existingTargets` carries the same explicit batch context as `validateFHIRBundle`. An invalid baseline, unsupported defect, incompatible scope, missing target or failed diagnostic contract throws rather than silently returning a valid fixture.
 
 Broken-reference defects require closed dataset or non-search Bundle validation. Missing targets on a partial search page are warnings, not errors. Cross-patient reference injection requires a dataset with multiple patients and an encounter-linked subject. Duplicate-resource and missing-target operations apply to dataset arrays. See `specs/algorithms/fhir-invalid-fixtures.md` for the complete defect catalog, applicability, and versioned behavior. These are synthetic offline rejection tests; never submit deliberately invalid fixtures to clinical production systems.
+
+### FHIR JSON and NDJSON exports
+
+Use `exportFHIRJSON`, `exportFHIRNDJSON` and `exportFHIRNDJSONByType` on a resource, flat resource array or Bundle, not the clinical result or invalid-fixture wrapper. Export validates the supplied HealthKitOS R4 subset before serialization. Warnings are accepted; errors throw `FhirExportError` with its structured `report`.
+
+```ts
+const clinical = faker.clinicalPatient();
+const json = exportFHIRJSON(clinical.resources, { pretty: true });
+const ndjson = exportFHIRNDJSON(clinical.resources);
+const files = exportFHIRNDJSONByType(clinical.resources);
+// files.Patient, files.Observation, ... contain single-type CRLF NDJSON.
+```
+
+JSON is compact by default (two-space indentation with `pretty: true`); no final newline is added. Mixed-resource fixture NDJSON uses LF after every resource. Grouped NDJSON uses CRLF, sorted resource-type keys and original order within each type. Both return empty output for an empty dataset (`''` or `{}` respectively).
+
+Bundles are kept as a single resource by default. `bundleMode: 'entries'` explicitly drops the envelope, including entry request/search metadata, full URLs and document identifiers. No references are rewritten. A partial search page can still refer to absent resources; a batch referencing existing destination resources requires `existingTargets` declarations. For intentional negative tests, pass the invalid fixture's `.fixture` with `allowInvalid: true`, retaining its manifest separately. Non-JSON inputs and wrapper objects are never accepted.
+
+These are in-memory serializers, not a FHIR server, Bulk Data export protocol or filesystem writer. See [the export specification](../../specs/algorithms/fhir-exports.md) for precise contracts.
