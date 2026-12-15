@@ -5,13 +5,7 @@ import '../../../core/theme/app_sizes.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_theme_extensions.dart';
 
-/// Horizontally scrolling calendar day capsules.
-///
-/// Supports the original read-only Dashboard presentation
-/// and interactive date selection on the Schedule page.
-///
-/// Occurrence dates must be supplied by the parent.
-/// This component does not generate medication occurrences.
+/// Read-only Dashboard calendar or continuous interactive date strip.
 class AppWeekStrip extends StatelessWidget {
   const AppWeekStrip({
     super.key,
@@ -20,25 +14,12 @@ class AppWeekStrip extends StatelessWidget {
     this.anchorDate,
     this.occurrenceDates,
     this.onDateSelected,
-  }) : assert(
-  (selectedDate == null) == (onDateSelected == null),
-  );
+  }) : assert((selectedDate == null) == (onDateSelected == null));
 
   final DateTime today;
-
-  /// Currently selected calendar date.
   final DateTime? selectedDate;
-
-  /// Stable date around which the visible strip is constructed.
-  ///
-  /// Allows selection without repositioning the entire strip.
   final DateTime? anchorDate;
-
-  /// Dates known to contain scheduled occurrences.
-  ///
-  /// Null indicates that occurrence information is unavailable.
   final Set<DateTime>? occurrenceDates;
-
   final ValueChanged<DateTime>? onDateSelected;
 
   @override
@@ -49,79 +30,231 @@ class AppWeekStrip extends StatelessWidget {
     final dayWidth = AppSizes.largeButtonHeight * scale;
     final callback = onDateSelected;
 
-    final anchor = DateUtils.dateOnly(
-      anchorDate ?? selectedDate ?? today,
+    if (callback != null) {
+      final anchor = DateUtils.dateOnly(anchorDate ?? selectedDate ?? today);
+
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final itemExtent = dayWidth + AppSpacing.sm;
+
+          final visibleDays = (constraints.maxWidth / itemExtent).floor();
+
+          final daysBeforeAnchor = visibleDays >= 3
+              ? 2
+              : visibleDays >= 2
+              ? 1
+              : 0;
+
+          return _ContinuousCalendarStrip(
+            key: ValueKey((anchor, itemExtent, daysBeforeAnchor)),
+            anchorDate: anchor,
+            today: today,
+            selectedDate: selectedDate!,
+            occurrenceDates: occurrenceDates,
+            onDateSelected: callback,
+            scale: scale,
+            daysBeforeAnchor: daysBeforeAnchor,
+          );
+        },
+      );
+    }
+
+    // Preserve the approved seven-day Dashboard presentation.
+    final startDate = DateTime(today.year, today.month, today.day - 2);
+
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (var index = 0; index < 7; index++) ...[
+            if (index > 0) const SizedBox(width: AppSpacing.sm),
+
+            SizedBox(
+              width: dayWidth,
+              child: _AppCalendarDay(
+                date: DateTime(
+                  startDate.year,
+                  startDate.month,
+                  startDate.day + index,
+                ),
+                today: today,
+                scale: scale,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Continuous, bidirectional calendar navigation.
+///
+/// The center sliver represents the anchor date. Earlier dates
+/// grow backward and later dates grow forward.
+class _ContinuousCalendarStrip extends StatefulWidget {
+  const _ContinuousCalendarStrip({
+    super.key,
+    required this.anchorDate,
+    required this.today,
+    required this.selectedDate,
+    required this.occurrenceDates,
+    required this.onDateSelected,
+    required this.scale,
+    required this.daysBeforeAnchor,
+  });
+
+  final DateTime anchorDate;
+  final DateTime today;
+  final DateTime selectedDate;
+  final Set<DateTime>? occurrenceDates;
+  final ValueChanged<DateTime> onDateSelected;
+  final double scale;
+  final int daysBeforeAnchor;
+
+  @override
+  State<_ContinuousCalendarStrip> createState() =>
+      _ContinuousCalendarStripState();
+}
+
+class _ContinuousCalendarStripState extends State<_ContinuousCalendarStrip> {
+  static const _centerKey = ValueKey('continuous-calendar-center');
+
+  late final ScrollController _scrollController;
+
+  double get _dayWidth => AppSizes.largeButtonHeight * widget.scale;
+
+  double get _itemExtent => _dayWidth + AppSpacing.sm;
+
+  DateTime get _utcAnchor => DateTime.utc(
+    widget.anchorDate.year,
+    widget.anchorDate.month,
+    widget.anchorDate.day,
+  );
+
+  // Calendar bounds rather than an arbitrary seven-day window.
+  int get _previousDayCount => _utcAnchor.difference(DateTime.utc(1)).inDays;
+
+  int get _followingDayCount =>
+      DateTime.utc(9999, 12, 31).difference(_utcAnchor).inDays + 1;
+
+  @override
+  void initState() {
+    super.initState();
+
+    final previousDays = _previousDayCount;
+
+    final initialDays = widget.daysBeforeAnchor > previousDays
+        ? previousDays
+        : widget.daysBeforeAnchor;
+
+    _scrollController = ScrollController(
+      initialScrollOffset: -initialDays * _itemExtent,
+      keepScrollOffset: false,
+    );
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  DateTime _dateAtOffset(int offset) {
+    final date = DateTime.utc(
+      widget.anchorDate.year,
+      widget.anchorDate.month,
+      widget.anchorDate.day + offset,
     );
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final visibleDays = constraints.hasBoundedWidth
-            ? ((constraints.maxWidth + AppSpacing.sm) /
-            (dayWidth + AppSpacing.sm))
-            .floor()
-            : 7;
+    return DateTime(date.year, date.month, date.day);
+  }
 
-        // Preserve the approved Dashboard arrangement.
-        // On narrow interactive layouts, keep the anchor visible.
-        final daysBeforeAnchor = callback == null
-            ? 2
-            : visibleDays >= 3
-            ? 2
-            : visibleDays >= 2
-            ? 1
-            : 0;
+  double _calendarHeight(BuildContext context) {
+    final localizations = MaterialLocalizations.of(context);
 
-        final startDate = DateTime(
-          anchor.year,
-          anchor.month,
-          anchor.day - daysBeforeAnchor,
-        );
+    final style = DefaultTextStyle.of(context).style
+        .merge(context.appText.bodySmall);
 
-        DateTime dateAt(int index) {
-          return DateTime(
-            startDate.year,
-            startDate.month,
-            startDate.day + index,
-          );
-        }
+    var weekdayHeight = 0.0;
 
-        return SingleChildScrollView(
-          key: callback == null ? null : ValueKey(startDate),
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              for (var index = 0; index < 7; index++) ...[
-                if (index > 0)
-                  const SizedBox(width: AppSpacing.sm),
+    final painter = TextPainter(
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      textAlign: TextAlign.center,
+    );
 
-                SizedBox(
-                  width: dayWidth,
-                  child: _AppCalendarDay(
-                    key: ValueKey(dateAt(index)),
-                    date: dateAt(index),
-                    today: today,
-                    selectedDate: selectedDate,
-                    hasOccurrences:
-                    occurrenceDates?.any(
-                          (date) => DateUtils.isSameDay(
-                        date,
-                        dateAt(index),
-                      ),
-                    ) ??
-                        false,
-                    scale: scale,
-                    onTap: callback == null
-                        ? null
-                        : () {
-                      callback(dateAt(index));
-                    },
-                  ),
-                ),
-              ],
-            ],
+    for (final weekday in localizations.narrowWeekdays) {
+      painter.text = TextSpan(text: weekday, style: style);
+
+      painter.layout(maxWidth: _dayWidth - AppSpacing.xs * 2);
+
+      if (painter.height > weekdayHeight) {
+        weekdayHeight = painter.height;
+      }
+    }
+
+    painter.dispose();
+
+    return AppSpacing.xs +
+        AppSizes.avatarMd * widget.scale +
+        AppSpacing.sm +
+        weekdayHeight.ceilToDouble() +
+        AppSpacing.xs +
+        AppSizes.statusDotSize +
+        AppSpacing.md;
+  }
+
+  Widget _buildDay(int offset) {
+    final date = _dateAtOffset(offset);
+
+    final hasOccurrences =
+        widget.occurrenceDates?.any(
+          (occurrenceDate) => DateUtils.isSameDay(occurrenceDate, date),
+        ) ??
+        false;
+
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(end: AppSpacing.sm),
+      child: _AppCalendarDay(
+        key: ValueKey(date),
+        date: date,
+        today: widget.today,
+        selectedDate: widget.selectedDate,
+        hasOccurrences: hasOccurrences,
+        scale: widget.scale,
+        onTap: () {
+          widget.onDateSelected(date);
+        },
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: _calendarHeight(context),
+      child: CustomScrollView(
+        controller: _scrollController,
+        scrollDirection: Axis.horizontal,
+        center: _centerKey,
+        slivers: [
+          SliverFixedExtentList(
+            itemExtent: _itemExtent,
+            delegate: SliverChildBuilderDelegate((context, index) {
+              return _buildDay(-index - 1);
+            }, childCount: _previousDayCount),
           ),
-        );
-      },
+
+          SliverFixedExtentList(
+            key: _centerKey,
+            itemExtent: _itemExtent,
+            delegate: SliverChildBuilderDelegate((context, index) {
+              return _buildDay(index);
+            }, childCount: _followingDayCount),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -131,20 +264,19 @@ class _AppCalendarDay extends StatelessWidget {
     super.key,
     required this.date,
     required this.today,
-    required this.selectedDate,
-    required this.hasOccurrences,
     required this.scale,
-    required this.onTap,
+    this.selectedDate,
+    this.hasOccurrences = false,
+    this.onTap,
   });
 
   final DateTime date;
   final DateTime today;
+  final double scale;
   final DateTime? selectedDate;
   final bool hasOccurrences;
-  final double scale;
   final VoidCallback? onTap;
 
-  // Preserve the existing approved Dashboard weekday labels.
   static const _weekdayLabels = [
     'Mon',
     'Tue',
@@ -165,7 +297,6 @@ class _AppCalendarDay extends StatelessWidget {
     final isToday = DateUtils.isSameDay(date, today);
     final isSelected = DateUtils.isSameDay(date, selectedDate);
 
-    // MaterialLocalizations.narrowWeekdays starts with Sunday.
     final weekday = interactive
         ? localizations.narrowWeekdays[date.weekday % 7]
         : _weekdayLabels[date.weekday - 1];
@@ -188,12 +319,8 @@ class _AppCalendarDay extends StatelessWidget {
 
     final shape = AppShapes.stadium.copyWith(
       side: BorderSide(
-        color: isSelected
-            ? colors.primary
-            : colors.outlineVariant,
-        width: isSelected
-            ? AppSizes.focusedBorderWidth
-            : AppSizes.borderWidth,
+        color: isSelected ? colors.primary : colors.outlineVariant,
+        width: isSelected ? AppSizes.focusedBorderWidth : AppSizes.borderWidth,
       ),
     );
 
@@ -211,9 +338,7 @@ class _AppCalendarDay extends StatelessWidget {
             dimension: AppSizes.avatarMd * scale,
             child: DecoratedBox(
               decoration: BoxDecoration(
-                color: isToday
-                    ? colors.primaryContainer
-                    : colors.surface,
+                color: isToday ? colors.primaryContainer : colors.surface,
                 shape: BoxShape.circle,
               ),
               child: Column(
@@ -221,16 +346,12 @@ class _AppCalendarDay extends StatelessWidget {
                 children: [
                   Container(
                     key: isToday
-                        ? const ValueKey(
-                      'app-week-strip-today-marker',
-                    )
+                        ? const ValueKey('app-week-strip-today-marker')
                         : null,
                     width: AppSpacing.xs,
                     height: AppSpacing.xs,
                     decoration: BoxDecoration(
-                      color: isToday
-                          ? colors.primary
-                          : Colors.transparent,
+                      color: isToday ? colors.primary : Colors.transparent,
                       shape: BoxShape.circle,
                     ),
                   ),
@@ -253,21 +374,15 @@ class _AppCalendarDay extends StatelessWidget {
           Text(
             weekday,
             textAlign: TextAlign.center,
-            style: typography.bodySmall?.copyWith(
-              color: colors.onSurface,
-            ),
+            style: typography.bodySmall?.copyWith(color: colors.onSurface),
           ),
 
           if (interactive) ...[
             const SizedBox(height: AppSpacing.xs),
 
-            // Reserve the same space on every interactive day.
-            // Never fabricate an occurrence marker.
             if (hasOccurrences)
               Container(
-                key: const ValueKey(
-                  'app-week-strip-occurrence-marker',
-                ),
+                key: const ValueKey('app-week-strip-occurrence-marker'),
                 width: AppSizes.statusDotSize,
                 height: AppSizes.statusDotSize,
                 decoration: BoxDecoration(
@@ -276,9 +391,7 @@ class _AppCalendarDay extends StatelessWidget {
                 ),
               )
             else
-              const SizedBox.square(
-                dimension: AppSizes.statusDotSize,
-              ),
+              const SizedBox.square(dimension: AppSizes.statusDotSize),
           ],
         ],
       ),
@@ -292,23 +405,20 @@ class _AppCalendarDay extends StatelessWidget {
       child: ExcludeSemantics(
         child: interactive
             ? Material(
-          color: background,
-          shape: shape,
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            customBorder: shape,
-            onTap: onTap,
-            excludeFromSemantics: true,
-            child: content,
-          ),
-        )
+                color: background,
+                shape: shape,
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  customBorder: shape,
+                  onTap: onTap,
+                  excludeFromSemantics: true,
+                  child: content,
+                ),
+              )
             : DecoratedBox(
-          decoration: ShapeDecoration(
-            color: background,
-            shape: shape,
-          ),
-          child: content,
-        ),
+                decoration: ShapeDecoration(color: background, shape: shape),
+                child: content,
+              ),
       ),
     );
   }

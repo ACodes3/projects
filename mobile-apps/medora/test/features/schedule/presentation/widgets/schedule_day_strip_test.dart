@@ -7,13 +7,8 @@ import 'package:medora/features/schedule/presentation/widgets/calendar/schedule_
 import 'package:medora/shared/widgets/calendar/app_week_strip.dart';
 
 void main() {
-  Future<void> pumpPage(
-      WidgetTester tester,
-      DateTime initialDate,
-      ) async {
-    await tester.binding.setSurfaceSize(
-      const Size(400, 800),
-    );
+  Future<void> pumpPage(WidgetTester tester, DateTime initialDate) async {
+    await tester.binding.setSurfaceSize(const Size(400, 800));
 
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -22,9 +17,7 @@ void main() {
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,
         themeAnimationDuration: Duration.zero,
-        home: SchedulePage(
-          initialDate: initialDate,
-        ),
+        home: SchedulePage(initialDate: initialDate),
       ),
     );
 
@@ -32,32 +25,47 @@ void main() {
   }
 
   AppWeekStrip weekStrip(WidgetTester tester) {
-    return tester.widget<AppWeekStrip>(
-      find.byType(AppWeekStrip),
-    );
+    return tester.widget<AppWeekStrip>(find.byType(AppWeekStrip));
   }
 
   DateTime selectedDate(WidgetTester tester) {
-    return tester.widget<ScheduleMonthSwitcher>(
-      find.byType(ScheduleMonthSwitcher),
-    ).selectedDate;
+    return tester
+        .widget<ScheduleMonthSwitcher>(find.byType(ScheduleMonthSwitcher))
+        .selectedDate;
   }
 
   Finder day(DateTime date) {
     return find.descendant(
       of: find.byType(AppWeekStrip),
-      matching: find.byWidgetPredicate(
-            (widget) =>
-        widget.key == ValueKey(DateUtils.dateOnly(date)) &&
-            widget is! SingleChildScrollView,
-      ),
+      matching: find.byKey(ValueKey(DateUtils.dateOnly(date))),
     );
   }
 
-  Future<void> selectDay(
-      WidgetTester tester,
-      DateTime date,
-      ) async {
+  Finder calendarScrollable() {
+    return find.descendant(
+      of: find.byType(AppWeekStrip),
+      matching: find.byType(Scrollable),
+    );
+  }
+
+  Future<void> scrollToDay(
+    WidgetTester tester,
+    DateTime date, {
+    required double delta,
+  }) async {
+    await tester.scrollUntilVisible(
+      day(date),
+      delta,
+      scrollable: calendarScrollable(),
+      maxScrolls: 60,
+    );
+
+    await tester.pumpAndSettle();
+
+    expect(day(date).hitTestable(), findsOneWidget);
+  }
+
+  Future<void> selectDay(WidgetTester tester, DateTime date) async {
     final finder = day(date);
 
     expect(finder, findsOneWidget);
@@ -69,10 +77,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> tapAction(
-      WidgetTester tester,
-      String tooltip,
-      ) async {
+  Future<void> tapAction(WidgetTester tester, String tooltip) async {
     final finder = find.byTooltip(tooltip);
 
     await tester.ensureVisible(finder);
@@ -82,115 +87,82 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  group('SchedulePage day strip integration', () {
-    testWidgets(
-      'selects dates across year boundaries and updates the month switcher',
-          (tester) async {
-        final initial = DateTime(2026, 12, 31);
-        final target = DateTime(2027, 1, 1);
+  group('SchedulePage continuous calendar integration', () {
+    testWidgets('selects distant dates and synchronizes the month switcher', (
+      tester,
+    ) async {
+      final initial = DateTime(2026, 12, 31);
+      final target = DateTime(2027, 2, 15);
 
-        await pumpPage(tester, initial);
+      await pumpPage(tester, initial);
 
-        expect(selectedDate(tester), initial);
-        expect(weekStrip(tester).selectedDate, initial);
-        expect(weekStrip(tester).anchorDate, initial);
+      expect(selectedDate(tester), initial);
+      expect(weekStrip(tester).selectedDate, initial);
+      expect(weekStrip(tester).anchorDate, initial);
 
-        await selectDay(tester, target);
+      await scrollToDay(tester, target, delta: 280);
 
-        expect(selectedDate(tester), target);
-        expect(weekStrip(tester).selectedDate, target);
+      // Browsing does not silently change the selected date.
+      expect(selectedDate(tester), initial);
 
-        // Selecting another visible day must not rebuild
-        // the date window around that selection.
-        expect(weekStrip(tester).anchorDate, initial);
+      await selectDay(tester, target);
 
-        final context = tester.element(
-          find.byType(ScheduleMonthSwitcher),
-        );
+      expect(selectedDate(tester), target);
+      expect(weekStrip(tester).selectedDate, target);
 
-        final localizations = MaterialLocalizations.of(context);
+      expect(weekStrip(tester).anchorDate, initial);
 
-        expect(
-          find.text(localizations.formatMonthYear(target)),
-          findsOneWidget,
-        );
+      final context = tester.element(find.byType(ScheduleMonthSwitcher));
 
-        expect(
-          find.text(localizations.formatFullDate(target)),
-          findsOneWidget,
-        );
+      final localizations = MaterialLocalizations.of(context);
 
-        await selectDay(tester, initial);
+      expect(find.text(localizations.formatMonthYear(target)), findsOneWidget);
 
-        expect(selectedDate(tester), initial);
-        expect(weekStrip(tester).selectedDate, initial);
-        expect(weekStrip(tester).anchorDate, initial);
+      expect(find.text(localizations.formatFullDate(target)), findsOneWidget);
 
-        expect(tester.takeException(), isNull);
-      },
-    );
+      await scrollToDay(tester, initial, delta: -280);
 
-    testWidgets(
-      'month navigation repositions the strip around the new selected date',
-          (tester) async {
-        final initial = DateTime(2028, 1, 31);
-        final expected = DateTime(2028, 2, 29);
+      await selectDay(tester, initial);
 
-        await pumpPage(tester, initial);
+      expect(selectedDate(tester), initial);
 
-        await tapAction(tester, 'Next month');
+      expect(tester.takeException(), isNull);
+    });
 
-        expect(selectedDate(tester), expected);
-        expect(weekStrip(tester).selectedDate, expected);
-        expect(weekStrip(tester).anchorDate, expected);
+    testWidgets('month navigation repositions the continuous calendar', (
+      tester,
+    ) async {
+      final initial = DateTime(2028, 1, 31);
+      final expected = DateTime(2028, 2, 29);
 
-        expect(
-          day(initial),
-          findsNothing,
-        );
+      await pumpPage(tester, initial);
 
-        expect(
-          day(expected).hitTestable(),
-          findsOneWidget,
-        );
+      await tapAction(tester, 'Next month');
 
-        final target = DateTime(2028, 3, 1);
+      expect(selectedDate(tester), expected);
+      expect(weekStrip(tester).selectedDate, expected);
+      expect(weekStrip(tester).anchorDate, expected);
 
-        await selectDay(tester, target);
+      expect(day(expected).hitTestable(), findsOneWidget);
 
-        expect(selectedDate(tester), target);
-        expect(weekStrip(tester).selectedDate, target);
+      final target = DateTime(2028, 3, 1);
 
-        expect(
-          weekStrip(tester).anchorDate,
-          expected,
-        );
+      await selectDay(tester, target);
 
-        expect(tester.takeException(), isNull);
-      },
-    );
+      expect(selectedDate(tester), target);
+      expect(weekStrip(tester).selectedDate, target);
+
+      expect(weekStrip(tester).anchorDate, expected);
+
+      expect(tester.takeException(), isNull);
+    });
 
     testWidgets(
       'today action synchronizes the calendar without inventing occurrences',
-          (tester) async {
-        await pumpPage(
-          tester,
-          DateTime(2020, 1, 15),
-        );
+      (tester) async {
+        await pumpPage(tester, DateTime(2020, 1, 15));
 
-        expect(
-          weekStrip(tester).occurrenceDates,
-          isNull,
-        );
-
-        expect(
-          find.byKey(
-            const ValueKey(
-              'app-week-strip-occurrence-marker',
-            ),
-          ),
-          findsNothing,
-        );
+        expect(weekStrip(tester).occurrenceDates, isNull);
 
         final before = DateUtils.dateOnly(DateTime.now());
 
@@ -205,33 +177,52 @@ void main() {
         expect(strip.selectedDate, selected);
         expect(strip.anchorDate, selected);
 
-        expect(
-          day(selected).hitTestable(),
-          findsOneWidget,
-        );
+        expect(day(selected).hitTestable(), findsOneWidget);
 
         expect(
-          find.byKey(
-            const ValueKey(
-              'app-week-strip-today-marker',
-            ),
-          ),
+          find.byKey(const ValueKey('app-week-strip-today-marker')),
           findsOneWidget,
         );
 
         expect(strip.occurrenceDates, isNull);
 
         expect(
-          find.byKey(
-            const ValueKey(
-              'app-week-strip-occurrence-marker',
-            ),
-          ),
+          find.byKey(const ValueKey('app-week-strip-occurrence-marker')),
           findsNothing,
         );
 
         expect(tester.takeException(), isNull);
       },
     );
+
+    testWidgets('today action recenters even when today is already selected', (
+      tester,
+    ) async {
+      final today = DateUtils.dateOnly(DateTime.now());
+
+      await pumpPage(tester, today);
+
+      final futureDate = DateTime(today.year, today.month, today.day + 35);
+
+      await scrollToDay(tester, futureDate, delta: 280);
+
+      expect(selectedDate(tester), today);
+
+      expect(day(today).hitTestable(), findsNothing);
+
+      await tapAction(tester, 'Go to today');
+
+      final selected = selectedDate(tester);
+
+      expect(selected, DateUtils.dateOnly(DateTime.now()));
+
+      expect(day(selected).hitTestable(), findsOneWidget);
+
+      expect(weekStrip(tester).anchorDate, selected);
+
+      expect(day(futureDate).hitTestable(), findsNothing);
+
+      expect(tester.takeException(), isNull);
+    });
   });
 }

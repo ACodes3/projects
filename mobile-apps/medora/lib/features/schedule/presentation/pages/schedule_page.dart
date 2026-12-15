@@ -11,9 +11,6 @@ import '../widgets/calendar/schedule_month_switcher.dart';
 import '../widgets/header/schedule_header.dart';
 
 /// Main medication scheduling destination.
-///
-/// Coordinates calendar selection and independent
-/// schedule presentation components.
 class SchedulePage extends StatefulWidget {
   const SchedulePage({super.key, this.initialDate});
 
@@ -27,18 +24,18 @@ class _SchedulePageState extends State<SchedulePage> {
   late DateTime _selectedDate;
   late DateTime _stripAnchorDate;
 
+  int _stripNavigationRevision = 0;
+
   @override
   void initState() {
     super.initState();
 
-    _selectedDate = DateUtils.dateOnly(
-      widget.initialDate ?? DateTime.now(),
-    );
+    _selectedDate = DateUtils.dateOnly(widget.initialDate ?? DateTime.now());
 
     _stripAnchorDate = _selectedDate;
   }
 
-  /// Updates the selected date without repositioning the day strip.
+  /// Selects a day without resetting the scrolling position.
   void _selectDate(DateTime date) {
     final normalizedDate = DateUtils.dateOnly(date);
 
@@ -51,18 +48,14 @@ class _SchedulePageState extends State<SchedulePage> {
     });
   }
 
-  /// Navigates to another calendar period and repositions the strip.
+  /// Explicit navigation repositions the calendar strip.
   void _navigateToDate(DateTime date) {
     final normalizedDate = DateUtils.dateOnly(date);
-
-    if (DateUtils.isSameDay(_selectedDate, normalizedDate) &&
-        DateUtils.isSameDay(_stripAnchorDate, normalizedDate)) {
-      return;
-    }
 
     setState(() {
       _selectedDate = normalizedDate;
       _stripAnchorDate = normalizedDate;
+      _stripNavigationRevision++;
     });
   }
 
@@ -71,6 +64,10 @@ class _SchedulePageState extends State<SchedulePage> {
       _selectedDate.year,
       _selectedDate.month + offset,
     );
+
+    if (targetMonth.year < 1 || targetMonth.year > 9999) {
+      return;
+    }
 
     final daysInTargetMonth = DateUtils.getDaysInMonth(
       targetMonth.year,
@@ -81,13 +78,7 @@ class _SchedulePageState extends State<SchedulePage> {
         ? daysInTargetMonth
         : _selectedDate.day;
 
-    _navigateToDate(
-      DateTime(
-        targetMonth.year,
-        targetMonth.month,
-        targetDay,
-      ),
-    );
+    _navigateToDate(DateTime(targetMonth.year, targetMonth.month, targetDay));
   }
 
   void _goToToday() {
@@ -101,9 +92,7 @@ class _SchedulePageState extends State<SchedulePage> {
     return AppDestinationPage(
       headerGap: AppSpacing.lg,
 
-      header: ScheduleHeader(
-        onTodayTap: _goToToday,
-      ),
+      header: ScheduleHeader(onTodayTap: _goToToday),
 
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -121,6 +110,7 @@ class _SchedulePageState extends State<SchedulePage> {
           const SizedBox(height: AppSpacing.md),
 
           AppWeekStrip(
+            key: ValueKey(_stripNavigationRevision),
             today: today,
             selectedDate: _selectedDate,
             anchorDate: _stripAnchorDate,
@@ -135,7 +125,7 @@ class _SchedulePageState extends State<SchedulePage> {
               icon: Icons.calendar_month_outlined,
               title: 'Your treatment schedule',
               description:
-              'Upcoming doses and medication reminders '
+                  'Upcoming doses and medication reminders '
                   'will appear here.',
             ),
           ),
