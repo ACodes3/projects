@@ -27,3 +27,7 @@ export {
   mapAllergyIntolerance,
   FHIR_ALLERGY_CLINICAL_SYSTEM,
 } from './mappers/allergy-intolerance.js';
+
+export type { FhirMedicationRequestOptions } from './fhir-faker.js';
+export type { FhirMedicationRequest, FhirDosage } from './types/medication-request.js';
+export { mapMedicationRequest } from './mappers/medication-request.js';

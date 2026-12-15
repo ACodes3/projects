@@ -6,7 +6,8 @@ Deterministic FHIR R4 resources and synthetic healthcare interoperability fixtur
 
 Early development, version `0.0.1`. Terminology, resource identities, Patient and Encounter
 fixture generation, and Patient/Encounter mapping are implemented. Condition and AllergyIntolerance
-fixture generation and mapping are also implemented. Complete longitudinal conversion,
+fixture generation and mapping are also implemented, together with MedicationRequest and modeled
+clinical dosage mapping. Complete longitudinal conversion,
 Bundles, validation and serialization are planned, not yet available.
 The package is private within the HealthKitOS pnpm workspace and has not been published to npm.
 
@@ -215,7 +216,7 @@ const allergy = faker.allergyIntolerance(patient, { code: 'HK-ALG-001' });
 `condition` accepts `FhirConditionOptions` (MedMock ConditionOptions with a FHIR Encounter
 instead of a MedMock Encounter). `allergyIntolerance` accepts MedMock AllergyOptions.
 Both methods use the stored source patient; the linked encounter must be registered for that patient.
-Reset clears stored patients and encounters. Independent fixtures do not imply clinical coordination.
+Reset clears stored patients, encounters, conditions and allergies. Independent fixtures do not imply clinical coordination.
 
 Convert actual clinical records with `mapCondition(source, patient, mode?)` and
 `mapAllergyIntolerance(source, patient, mode?)`. Both accept ordinary and clinical MedMock records.
@@ -228,6 +229,35 @@ Allergy resolution dates are retained in a narrative note, not a fabricated R4 f
 and vaccine exclusions remain in MedMock. Verification status is omitted where the source provides
 no such information. See the [mapping specification](../../specs/algorithms/fhir-condition-allergy.md)
 for the precise contract and limitations.
+
+## MedicationRequest
+
+```typescript
+import { FhirFaker } from '@healthkitos/fhir-faker';
+
+const faker = new FhirFaker({ seed: 42, locale: 'sl', referenceDate: '2026-12-09' });
+const patient = faker.patient();
+const encounter = faker.encounter(patient, { status: 'finished' });
+const condition = faker.condition(patient, { encounter });
+const allergy = faker.allergyIntolerance(patient, { code: 'HK-ALG-001', clinicalStatus: 'active' });
+const medication = faker.medicationRequest(patient, { encounter, condition, allergies: [allergy] });
+```
+
+`medicationRequest` accepts `FhirMedicationRequestOptions`, which replaces the MedMock encounter,
+condition and allergy inputs with FHIR resource objects registered for this patient in the current
+instance. All previously generated allergies for that patient are passed to MedMock even if the
+caller supplies an empty list. The original source records, rather than mutable returned FHIR
+objects, determine the exclusion rules. Reset clears these records. This is not a full medication
+safety engine; it reuses the basic MedMock fixture exclusions and does not retrospectively change
+orders when a new allergy fixture is generated.
+
+Convert a validated clinical history with `mapMedicationRequest(source, patient, mode?)`. It
+accepts both basic and clinical MedMock medication records and preserves source status, codes, dates
+and relationships. Clinical dose quantities, instructions, routes, planned durations and daily
+maximums are mapped into R4 Dosage. Basic fixtures omit dosage. Actual modeled end and review dates
+are stored in notes. No dispensing, medication administration, prescriber identity or unverified
+RxNorm/SNOMED coding is invented. Public types include `FhirMedicationRequest` and `FhirDosage`.
+See the [mapping specification](../../specs/algorithms/fhir-medication-request.md).
 
 ## Reproducibility
 

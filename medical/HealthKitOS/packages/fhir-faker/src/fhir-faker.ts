@@ -1,5 +1,8 @@
 import { MedMock } from '@healthkitos/medmock';
 import type {
+  Allergy,
+  Condition,
+  MedicationOptions,
   AllergyOptions,
   ConditionOptions,
   Encounter,
@@ -18,6 +21,18 @@ import { mapAllergyIntolerance } from './mappers/allergy-intolerance.js';
 import type { FhirCondition } from './types/condition.js';
 import type { FhirAllergyIntolerance } from './types/allergy-intolerance.js';
 
+import { mapMedicationRequest } from './mappers/medication-request.js';
+import type { FhirMedicationRequest } from './types/medication-request.js';
+
+export interface FhirMedicationRequestOptions extends Omit<
+  MedicationOptions,
+  'encounter' | 'condition' | 'allergies'
+> {
+  encounter?: FhirEncounter;
+  condition?: FhirCondition;
+  allergies?: readonly FhirAllergyIntolerance[];
+}
+
 export interface FhirConditionOptions extends Omit<ConditionOptions, 'encounter'> {
   encounter?: FhirEncounter;
 }
@@ -27,6 +42,8 @@ export class FhirFaker {
   private readonly mock: MedMock;
   private readonly patients = new Map<string, Patient>();
   private readonly encounters = new Map<string, Encounter>();
+  private readonly conditions = new Map<string, Condition>();
+  private readonly allergies = new Map<string, Allergy>();
   private identities = new FhirIdentityRegistry();
 
   constructor(options: FhirFakerOptions) {
@@ -79,6 +96,7 @@ export class FhirFaker {
     const condition = this.mock.condition(source, input);
     const resource = mapCondition(condition, source);
     this.identities.register('Condition', resource.id, [condition.id]);
+    this.conditions.set(condition.id, condition);
     return resource;
   }
 
@@ -87,6 +105,45 @@ export class FhirFaker {
     const allergy = this.mock.allergy(source, options);
     const resource = mapAllergyIntolerance(allergy, source);
     this.identities.register('AllergyIntolerance', resource.id, [allergy.id]);
+    this.allergies.set(allergy.id, allergy);
+    return resource;
+  }
+
+  medicationRequest(
+    patient: FhirPatient,
+    options: FhirMedicationRequestOptions = {},
+  ): FhirMedicationRequest {
+    const source = this.requirePatient(patient);
+    const { encounter, condition, allergies, ...rest } = options;
+    const input: MedicationOptions = rest;
+    if (encounter !== undefined) {
+      const stored = this.encounters.get(encounter.id);
+      if (!stored || encounter.resourceType !== 'Encounter' || stored.patientId !== source.id)
+        throw new RangeError('Invalid medication encounter.');
+      input.encounter = stored;
+    }
+    if (condition !== undefined) {
+      const stored = this.conditions.get(condition.id);
+      if (!stored || condition.resourceType !== 'Condition' || stored.patientId !== source.id)
+        throw new RangeError('Invalid medication condition.');
+      input.condition = stored;
+    }
+    // Always include known allergies, even if an explicit subset was supplied.
+    for (const allergy of allergies ?? []) {
+      const stored = this.allergies.get(allergy.id);
+      if (
+        !stored ||
+        allergy.resourceType !== 'AllergyIntolerance' ||
+        stored.patientId !== source.id
+      )
+        throw new RangeError('Invalid medication allergy.');
+    }
+    input.allergies = [...this.allergies.values()].filter(
+      (allergy) => allergy.patientId === source.id,
+    );
+    const medication = this.mock.medication(source, input);
+    const resource = mapMedicationRequest(medication, source);
+    this.identities.register('MedicationRequest', resource.id, [medication.id]);
     return resource;
   }
 
@@ -108,6 +165,8 @@ export class FhirFaker {
     this.mock.reset();
     this.patients.clear();
     this.encounters.clear();
+    this.conditions.clear();
+    this.allergies.clear();
     this.identities = new FhirIdentityRegistry();
   }
 }
