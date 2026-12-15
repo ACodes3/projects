@@ -150,3 +150,18 @@ export type {
   FhirValidationReport,
   FhirBundleValidationOptions,
 } from './types/validation.js';
+
+export {
+  FHIR_DEFECT_CODES,
+  createInvalidFHIRResource,
+  createInvalidFHIRDataset,
+  createInvalidFHIRBundle,
+} from './fixtures/invalid.js';
+export type {
+  FhirDefectCode,
+  FhirInvalidFixtureScope,
+  FhirFixtureJson,
+  FhirDefectOptions,
+  FhirDefectManifest,
+  FhirInvalidFixtureResult,
+} from './types/invalid-fixture.js';

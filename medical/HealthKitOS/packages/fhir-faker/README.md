@@ -680,3 +680,36 @@ The four supporting author/location schemas are minimal, not complete R4 resourc
 The clinical checks are modeled fixture consistency rules, not clinical advice. The original
 MedMock source remains the authority for source-only treatment exclusions, scheduling rules and
 clinical eligibility. See `specs/algorithms/fhir-validation.md` for the precise validation scope.
+
+## Controlled invalid FHIR fixtures
+
+Use the explicit negative-fixture APIs to test validators, rejection paths, and integration error handling. Normal generation remains valid and is never randomly corrupted.
+
+```ts
+import {
+  FhirFaker,
+  createInvalidFHIRResource,
+  createInvalidFHIRDataset,
+  createInvalidFHIRBundle,
+  createBundle,
+} from '@healthkitos/fhir-faker';
+
+const faker = new FhirFaker({ seed: 42, referenceDate: '2026-12-09' });
+const clinical = faker.clinicalPatient();
+const negativePatient = createInvalidFHIRResource(clinical.patient, 'invalid-birth-date');
+const negativeGraph = createInvalidFHIRDataset(clinical.resources, 'broken-reference');
+const bundle = createBundle(clinical.resources, {
+  id: 'B-negative-test',
+  type: 'transaction',
+  method: 'POST',
+});
+const negativeBundle = createInvalidFHIRBundle(bundle, 'invalid-bundle-request');
+
+console.log(negativePatient.fixture, negativeGraph.manifest, negativeBundle.validation);
+```
+
+Each invocation requires an initially valid resource, dataset or Bundle; selects one explicit defect; deep-copies JSON; applies one logical mutation; and verifies its predetermined error code **and** path against the validation engine. The returned `fixture` is intentionally invalid JSON, not a valid FHIR resource type. `manifest` includes the original target identity, mutation path, operation, before/after values when applicable, expected diagnostic and matching actual errors. `baseline` and `validation` include the complete validation reports. Cascading errors may occur; the engine does not promise exactly one error.
+
+`FHIR_DEFECT_CODES` lists the 25 supported defect names in stable order. By default the first applicable resource in input order is chosen. Pass `{ target: { resourceType, id } }` for explicit selection. Bundle-entry mutations use entry-resource identity; `invalid-search-total` and `missing-document-identifier` use the Bundle identity. `existingTargets` carries the same explicit batch context as `validateFHIRBundle`. An invalid baseline, unsupported defect, incompatible scope, missing target or failed diagnostic contract throws rather than silently returning a valid fixture.
+
+Broken-reference defects require closed dataset or non-search Bundle validation. Missing targets on a partial search page are warnings, not errors. Cross-patient reference injection requires a dataset with multiple patients and an encounter-linked subject. Duplicate-resource and missing-target operations apply to dataset arrays. See `specs/algorithms/fhir-invalid-fixtures.md` for the complete defect catalog, applicability, and versioned behavior. These are synthetic offline rejection tests; never submit deliberately invalid fixtures to clinical production systems.
