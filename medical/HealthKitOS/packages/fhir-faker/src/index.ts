@@ -107,3 +107,33 @@ export type {
   FhirClinicalPatientResult,
   FhirClinicalPopulationResult,
 } from './types/clinical.js';
+
+export {
+  createBundle,
+  createComposition,
+  createDocumentBundle,
+  resolveBundleReference,
+} from './bundles/bundle.js';
+export type {
+  FhirBundleType,
+  FhirBundleMethod,
+  FhirSearchEntryMode,
+  FhirBundleRequest,
+  FhirBundleSearch,
+  FhirBundleLink,
+  FhirBundleEntry,
+  FhirBundle,
+  FhirBundleOptions,
+  FhirCollectionBundleOptions,
+  FhirTransactionBundleOptions,
+  FhirBatchBundleOptions,
+  FhirSearchEntryOptions,
+  FhirSearchsetBundleOptions,
+  FhirDocumentBundleOptions,
+  FhirNarrative,
+  FhirCompositionSection,
+  FhirComposition,
+  FhirCompositionSectionOptions,
+  FhirCompositionOptions,
+  FhirCreateDocumentBundleOptions,
+} from './types/bundle.js';

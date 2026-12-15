@@ -487,6 +487,123 @@ source/target identities across supplied patient graphs are rejected, never rewr
 restarting the same seed may produce such collisions. See the
 [clinical assembly specification](../../specs/algorithms/fhir-clinical-assembly.md).
 
+## FHIR R4 Bundles
+
+Use `createBundle(resources, options)` with an independent fixture list, a complete clinical
+patient graph or a population graph. It deep-copies JSON resource content, preserves order and
+logical identities, and normalizes typed references without rewriting the original source or
+embedded SOAP attachment data. The caller supplies the Bundle ID and any timestamp.
+
+```typescript
+import {
+  FhirFaker,
+  createBundle,
+  createFhirReference,
+  resolveBundleReference,
+} from '@healthkitos/fhir-faker';
+
+const faker = new FhirFaker({ seed: 42, locale: 'sl', referenceDate: '2026-12-09' });
+const result = faker.clinicalPatient();
+const collection = createBundle(result.resources, { id: 'B-collection-42', type: 'collection' });
+const transaction = createBundle(result.resources, {
+  id: 'B-transaction-42',
+  type: 'transaction',
+  method: 'PUT',
+});
+const postTransaction = createBundle(result.resources, {
+  id: 'B-post-42',
+  type: 'transaction',
+  method: 'POST',
+});
+const resolvedPatient = resolveBundleReference(collection, createFhirReference(result.patient));
+```
+
+Full URLs use the existing synthetic REST identity base. Collections require a closed graph;
+transactions use `PUT Type/id` (relative references) or `POST Type` (absolute source full URLs
+for server ID remapping). These objects do not perform HTTP requests. Server-specific write
+capabilities and identifier reconciliation remain the caller's responsibility.
+
+A batch contains **independent** writes, not an atomic clinical graph. References to other batch
+entries are rejected. The caller must explicitly declare every referenced resource outside the
+batch via `existingTargets`; that declaration is not a server existence check.
+
+```typescript
+const patients = faker.clinicalPopulation(5).resources.filter((r) => r.resourceType === 'Patient');
+const batch = createBundle(patients, { id: 'B-batch-42', type: 'batch', method: 'POST' });
+const observations = result.resources.filter((r) => r.resourceType === 'Observation');
+const search = createBundle([...observations.slice(0, 5), result.patient], {
+  id: 'B-search-42',
+  type: 'searchset',
+  self: 'https://healthkitos.invalid/fhir/Observation?_count=5&_include=Observation:subject',
+  total: observations.length,
+  search: [{ target: result.patient, mode: 'include' }],
+});
+```
+
+Searchsets accept incomplete pages, distinguish matches from included resources, support optional
+scores and paging links, and omit unknown totals. `resolveBundleReference()` returns `undefined`
+for an absent page target and never retrieves it over the network. Empty collection, transaction,
+batch and searchset Bundles omit `entry`.
+
+### Document Bundles
+
+`createComposition(options)` creates a Composition from explicit authorship, date, title, type,
+subject and narrative sections. `createDocumentBundle(resources, options)` adds that Composition
+as the first entry and checks the complete reachable document graph. The document requires an
+explicit globally unique instance identifier and assembly timestamp; the author resource must
+be supplied. A known note author role does not identify a real clinician or automatically create
+a Composition author. The example uses a clearly designated synthetic test author, supplied by
+the caller, not an inferred clinical practitioner.
+
+```typescript
+import { createDocumentBundle, createSyntheticMeta } from '@healthkitos/fhir-faker';
+
+const author = {
+  resourceType: 'Organization' as const,
+  id: 'ORG-explicit-test-author',
+  meta: createSyntheticMeta(),
+  name: 'Explicit synthetic test document author',
+};
+const document = createDocumentBundle([...result.resources, author], {
+  id: 'B-doc-42',
+  identifier: { system: 'https://healthkitos.invalid/test-document-instance', value: 'doc-42-v1' },
+  timestamp: '2026-12-09T23:59:59Z',
+  composition: {
+    id: 'COMP-42',
+    status: 'preliminary',
+    type: 'Synthetic clinical test summary',
+    title: 'Synthetic clinical record',
+    date: '2026-12-09T23:59:59Z',
+    subject: createFhirReference(result.patient),
+    author: [createFhirReference(author)],
+    sections: [
+      {
+        title: 'Clinical notes and supporting test data',
+        text: result.source.clinicalNotes
+          .map(
+            (note) =>
+              `S: ${note.subjective}\nO: ${note.objective}\nA: ${note.assessment}\nP: ${note.plan}`,
+          )
+          .join('\n\n'),
+        entries: result.resources
+          .filter((r) => r.resourceType !== 'Patient')
+          .map((r) => createFhirReference(r)),
+      },
+    ],
+  },
+});
+```
+
+Plain-text narrative is escaped into the supported XHTML paragraph subset. The caller is
+responsible for narrative completeness, document instance uniqueness and immutable document
+storage; no clinical attestation, signature, device or practitioner is invented. Document
+construction supports one patient, exactly one leading Composition, no unrelated entries, and
+closed local references. The existing DocumentReference attachment workflow remains unchanged.
+
+This is a deterministic R4 Bundle construction subset, not a FHIR server, general search engine,
+full resource validator or signature system. See the [Bundle specification](../../specs/algorithms/fhir-bundles.md)
+for the precise supported types, reference policy and validation boundaries.
+
 ## Reproducibility
 
 Terminology mapping is deterministic and does not consume random generator state, depend on the
