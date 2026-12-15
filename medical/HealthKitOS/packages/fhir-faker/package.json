@@ -26,6 +26,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@healthkitos/core": "workspace:*",
     "@healthkitos/medmock": "workspace:*"
   },
   "sideEffects": false
