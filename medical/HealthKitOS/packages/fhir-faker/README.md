@@ -9,8 +9,9 @@ fixture generation, and Patient/Encounter mapping are implemented. Condition and
 fixture generation and mapping are also implemented, together with MedicationRequest and modeled
 clinical dosage mapping. Observation fixtures, clinical vital-sign conversion, and laboratory
 DiagnosticReport, Specimen and analyte Observation conversion are implemented, together with
-Procedure, Immunization, FamilyMemberHistory and social-history Observation mapping. Complete
-longitudinal conversion, Bundles, validation and serialization remain planned.
+Procedure, Immunization, FamilyMemberHistory, social-history Observation and DocumentReference mapping. Complete
+clinical patient and population assembly is implemented. Bundles, general FHIR validation and
+serialization remain planned.
 The package is private within the HealthKitOS pnpm workspace and has not been published to npm.
 
 ## Overview
@@ -444,6 +445,47 @@ identities only. The caller still assembles the referenced resources separately.
 individual author identity, custodian or attestation is inferred. This is an embedded document
 attachment workflow, not a document Bundle. See the
 [document mapping specification](../../specs/algorithms/fhir-documents.md).
+
+## Complete clinical patient and population generation
+
+```typescript
+import {
+  FhirFaker,
+  convertClinicalPatient,
+  convertClinicalPopulation,
+} from '@healthkitos/fhir-faker';
+
+const faker = new FhirFaker({ seed: 42, locale: 'sl', referenceDate: '2026-12-09' });
+const result = faker.clinicalPatient({ profile: 'chronic-care' });
+const population = faker.clinicalPopulation(10, { profile: 'general', referenceMode: 'absolute' });
+
+// Convert existing complete MedMock clinical records without consuming randomness.
+const converted = convertClinicalPatient(result.source, { referenceMode: 'absolute' });
+const combined = convertClinicalPopulation(population.patients.map((entry) => entry.source));
+```
+
+All 12 implemented R4 resource types are assembled as applicable to the source record. A single
+patient result includes `patient`, `resources`, `registry`, the original `source`, `coverage`
+(one row per top-level source entity), and `timeline` (original timeline events plus target
+references). Empty family history and timeline metadata are represented in the sidecar without
+inventing FHIR resources. `registry.sourceEntries()` returns an alias snapshot. Both reference
+modes preserve identities. A population result includes per-patient results, flattened resources,
+and a complete population registry. The original source objects are not modified; returned
+resources and metadata are not frozen. The registry is a runtime object: serialize `resources`
+and any desired sidecars explicitly, not the registry's private fields.
+
+Complete conversion first invokes MedMock's clinical validator and then verifies the assembled
+closed reference graph. It retains all source aliases from the existing mapping functions,
+including combined blood pressure, laboratory panels, physical profiles and family/social history.
+The converter does not add unsupported clinical resources or promise full R4 conformance.
+
+Population count must be an integer from 0 to `MAX_CLINICAL_POPULATION_SIZE` (1,000). Zero
+returns an empty result without drawing random values. Population generation uses the same
+advancing seeded MedMock stream as independent fixture generation; `reset()` restores that
+stream. Clinical graph ownership is separate from the independent fixture APIs. Duplicate
+source/target identities across supplied patient graphs are rejected, never rewritten; independently
+restarting the same seed may produce such collisions. See the
+[clinical assembly specification](../../specs/algorithms/fhir-clinical-assembly.md).
 
 ## Reproducibility
 

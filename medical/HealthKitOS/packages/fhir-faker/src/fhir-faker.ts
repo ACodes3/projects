@@ -1,3 +1,15 @@
+import type { GeneratedClinicalPatientRecord } from '@healthkitos/medmock';
+import {
+  clinicalReferenceMode,
+  requireClinicalPopulationCount,
+  convertClinicalPatient,
+  convertClinicalPopulation,
+} from './mappers/clinical.js';
+import type {
+  FhirClinicalPatientOptions,
+  FhirClinicalPatientResult,
+  FhirClinicalPopulationResult,
+} from './types/clinical.js';
 import { MedMock } from '@healthkitos/medmock';
 import type {
   ObservationOptions,
@@ -45,7 +57,7 @@ export interface FhirConditionOptions extends Omit<ConditionOptions, 'encounter'
   encounter?: FhirEncounter;
 }
 
-/** Deterministic independent fixtures. Coordinated clinical conversion is separate. */
+/** Deterministic independent fixtures and coordinated clinical datasets. */
 export class FhirFaker {
   private readonly mock: MedMock;
   private readonly patients = new Map<string, Patient>();
@@ -169,6 +181,25 @@ export class FhirFaker {
     const resource = mapObservation(observation, source);
     this.identities.register('Observation', resource.id, [observation.id]);
     return resource;
+  }
+
+  clinicalPatient(
+    options: FhirClinicalPatientOptions = {},
+  ): FhirClinicalPatientResult<GeneratedClinicalPatientRecord> {
+    const referenceMode = clinicalReferenceMode(options);
+    const source = this.mock.clinicalPatient(options);
+    return convertClinicalPatient(source, { referenceMode });
+  }
+
+  clinicalPopulation(
+    count: number,
+    options: FhirClinicalPatientOptions = {},
+  ): FhirClinicalPopulationResult<GeneratedClinicalPatientRecord> {
+    requireClinicalPopulationCount(count);
+    const referenceMode = clinicalReferenceMode(options);
+    const sources: GeneratedClinicalPatientRecord[] = [];
+    for (let index = 0; index < count; index++) sources.push(this.mock.clinicalPatient(options));
+    return convertClinicalPopulation(sources, { referenceMode });
   }
 
   private requirePatient(patient: FhirPatient): Patient {

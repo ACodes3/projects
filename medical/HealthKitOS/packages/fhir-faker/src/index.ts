@@ -91,3 +91,19 @@ export {
   mapClinicalDocuments,
   FHIR_CLINICAL_NOTE_ATTACHMENT_VERSION,
 } from './mappers/document.js';
+
+export {
+  convertClinicalPatient,
+  convertClinicalPopulation,
+  MAX_CLINICAL_POPULATION_SIZE,
+} from './mappers/clinical.js';
+export type {
+  FhirClinicalResource,
+  FhirClinicalConversionOptions,
+  FhirClinicalPatientOptions,
+  FhirClinicalSourceCollection,
+  FhirClinicalSourceCoverage,
+  FhirClinicalTimelineCoverage,
+  FhirClinicalPatientResult,
+  FhirClinicalPopulationResult,
+} from './types/clinical.js';

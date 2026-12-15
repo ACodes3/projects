@@ -61,6 +61,11 @@ export class FhirIdentityRegistry {
     return [...this.identities.values()];
   }
 
+  /** Snapshot of all source aliases, including one-to-many mappings. */
+  sourceEntries(): readonly (readonly [string, readonly FhirIdentity[]])[] {
+    return Array.from(this.sources, ([key, targets]) => [key, [...targets]] as const);
+  }
+
   reference(
     resourceType: FhirResourceType,
     id: string,
