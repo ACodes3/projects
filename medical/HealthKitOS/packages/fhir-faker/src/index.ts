@@ -61,3 +61,11 @@ export {
   FHIR_FASTING_STATUS_SYSTEM,
   FHIR_OBSERVATION_INTERPRETATION_SYSTEM,
 } from './mappers/laboratory.js';
+
+export type {
+  FhirProcedure,
+  FhirImmunization,
+  FhirInterventionResource,
+} from './types/intervention.js';
+export type { FhirClinicalInterventionResult } from './mappers/intervention.js';
+export { mapProcedure, mapImmunization, mapClinicalInterventions } from './mappers/intervention.js';

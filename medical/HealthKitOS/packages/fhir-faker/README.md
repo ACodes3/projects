@@ -333,6 +333,44 @@ identity. No assay method, specimen receipt event, collection actor, independent
 or clinical conclusion is generated. The report publication time is also used as the release time
 of its analyte results. See the [mapping specification](../../specs/algorithms/fhir-laboratories.md).
 
+## Procedures and immunizations
+
+```ts
+import { MedMock } from '@healthkitos/medmock';
+import { mapProcedure, mapImmunization, mapClinicalInterventions } from '@healthkitos/fhir-faker';
+
+const source = new MedMock({
+  seed: 42,
+  locale: 'sl',
+  referenceDate: '2026-12-09',
+}).clinicalPatient();
+const procedure = source.procedures[0];
+const vaccine = source.immunizations[0];
+if (procedure !== undefined) console.log(mapProcedure(procedure, source.patient));
+if (vaccine !== undefined) console.log(mapImmunization(vaccine, source.patient));
+const { resources, registry } = mapClinicalInterventions(source);
+```
+
+All 12 procedure types and six vaccine codes in the existing clinical catalog are supported.
+The converter preserves source IDs, completion status, dates, source codes, procedure category,
+body site, outcome, condition reasons and documented complications. Anesthesia is preserved in a
+text note, not a fabricated medication or separate anesthesia procedure. Immunizations preserve
+vaccine code, route, site and `protocolApplied.doseNumberPositiveInt`; the original completed-year
+and completed-month ages are preserved in a note. Seasonal dose numbers are not renumbered.
+
+The registry maps each source procedure or vaccine ID to exactly one resource. The clinical
+converter validates encounter ownership and chronology, condition references, duplicate events
+and recorded source vaccine exclusions. It supports both relative and absolute references.
+Patient, encounter and condition resources must be assembled separately. The source's aggregate
+vaccine administration Procedure and each Immunization represent distinct source records;
+no extra administration event is generated.
+
+Local clinical concepts are retained; no unsupported procedure, route, site or vaccine code
+translation is asserted. No manufacturer, lot, dose amount, clinical actor or protocol authority
+is inferred. These APIs convert recorded synthetic events; they do not generate independent
+procedures or vaccination schedules. Use MedMock's clinical validator for complete source
+schedule validation. See the [mapping specification](../../specs/algorithms/fhir-interventions.md).
+
 ## Reproducibility
 
 Terminology mapping is deterministic and does not consume random generator state, depend on the
