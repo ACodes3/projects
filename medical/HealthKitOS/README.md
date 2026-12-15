@@ -17,7 +17,7 @@ healthcare services.
 | ------------------------- | ------------------------------------------------------------------------------------------ | -------------------------- |
 | `@healthkitos/core`       | Shared random generation, identifier generation and calendar utilities                     | Implemented                |
 | `@healthkitos/medmock`    | Synthetic patient records, longitudinal clinical histories, validation and dataset exports | Implemented                |
-| `@healthkitos/fhir-faker` | Deterministic FHIR R4 fixtures, Bundles, validation and exports                            | Complete; merged into main |
+| `@healthkitos/fhir-faker` | Deterministic FHIR R4 fixtures, Bundles, validation and exports                            | Implemented                |
 | `@healthkitos/healthlint` | Healthcare data linting                                                                    | Planned                    |
 
 ## Features
