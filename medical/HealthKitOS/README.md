@@ -13,12 +13,12 @@ healthcare services.
 
 ## Packages
 
-| Package | Description | Status |
-| --- | --- | --- |
-| `@healthkitos/core` | Shared random generation, identifier generation and calendar utilities | Implemented |
-| `@healthkitos/medmock` | Synthetic patient records, longitudinal clinical histories, validation and dataset exports | Implemented |
-| `@healthkitos/fhir-faker` | Synthetic FHIR resources | Planned |
-| `@healthkitos/healthlint` | Healthcare data linting | Planned |
+| Package                   | Description                                                                                | Status      |
+| ------------------------- | ------------------------------------------------------------------------------------------ | ----------- |
+| `@healthkitos/core`       | Shared random generation, identifier generation and calendar utilities                     | Implemented |
+| `@healthkitos/medmock`    | Synthetic patient records, longitudinal clinical histories, validation and dataset exports | Implemented |
+| `@healthkitos/fhir-faker` | Synthetic FHIR resources                                                                   | Planned     |
+| `@healthkitos/healthlint` | Healthcare data linting                                                                    | Planned     |
 
 ## Features
 
@@ -122,12 +122,12 @@ generator state.
 
 ### Clinical Profiles
 
-| Profile | Description |
-| --- | --- |
-| `general` | General-purpose longitudinal clinical patient generation |
-| `healthy` | Patients without diagnosed conditions |
-| `chronic-care` | Patients with modeled chronic or episodic conditions |
-| `acute-care` | Patients with at least one modeled acute condition |
+| Profile        | Description                                              |
+| -------------- | -------------------------------------------------------- |
+| `general`      | General-purpose longitudinal clinical patient generation |
+| `healthy`      | Patients without diagnosed conditions                    |
+| `chronic-care` | Patients with modeled chronic or episodic conditions     |
+| `acute-care`   | Patients with at least one modeled acute condition       |
 
 Age bounds, history duration, explicit condition codes,
 allergy codes, routine visit intervals and immunization
@@ -139,14 +139,14 @@ MedMock provides separate validation and serialization
 functions for fixture datasets and longitudinal
 clinical patient records.
 
-| Function | Purpose |
-| --- | --- |
-| `validateDataset()` | Validate fixture scenario datasets |
-| `exportJSON()` | Serialize fixture scenario datasets |
-| `exportCSV()` | Export fixture scenario datasets as six CSV tables |
-| `validateClinicalPatient()` | Validate a longitudinal clinical patient record |
-| `exportClinicalPatientJSON()` | Serialize a complete clinical patient record |
-| `exportClinicalPatientCSV()` | Export a clinical patient record as eighteen CSV tables |
+| Function                      | Purpose                                                 |
+| ----------------------------- | ------------------------------------------------------- |
+| `validateDataset()`           | Validate fixture scenario datasets                      |
+| `exportJSON()`                | Serialize fixture scenario datasets                     |
+| `exportCSV()`                 | Export fixture scenario datasets as six CSV tables      |
+| `validateClinicalPatient()`   | Validate a longitudinal clinical patient record         |
+| `exportClinicalPatientJSON()` | Serialize a complete clinical patient record            |
+| `exportClinicalPatientCSV()`  | Export a clinical patient record as eighteen CSV tables |
 
 For complete API documentation, configuration options,
 clinical record structures and examples, see the
@@ -233,12 +233,12 @@ require MedMock to be published to a package registry.
 HealthKitOS maintains language-independent specifications
 and reference data in the repository.
 
-| Directory | Purpose |
-| --- | --- |
-| `specs/algorithms/` | Generation algorithms and behavioral specifications |
-| `specs/datasets/` | Dataset definitions and localization specifications |
-| `specs/schemas/` | JSON Schema data contracts |
-| `specs/test-vectors/` | Deterministic reference fixtures |
+| Directory             | Purpose                                             |
+| --------------------- | --------------------------------------------------- |
+| `specs/algorithms/`   | Generation algorithms and behavioral specifications |
+| `specs/datasets/`     | Dataset definitions and localization specifications |
+| `specs/schemas/`      | JSON Schema data contracts                          |
+| `specs/test-vectors/` | Deterministic reference fixtures                    |
 
 The clinical engine specification is maintained in
 `specs/algorithms/clinical-engine.md`.

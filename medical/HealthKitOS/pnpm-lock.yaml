@@ -206,6 +206,12 @@ importers:
 
   packages/core: {}
 
+  packages/fhir-faker:
+    dependencies:
+      '@healthkitos/medmock':
+        specifier: workspace:*
+        version: link:../medmock
+
   packages/medmock:
     dependencies:
       '@healthkitos/core':
