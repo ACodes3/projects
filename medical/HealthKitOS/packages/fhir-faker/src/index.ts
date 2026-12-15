@@ -31,3 +31,14 @@ export {
 export type { FhirMedicationRequestOptions } from './fhir-faker.js';
 export type { FhirMedicationRequest, FhirDosage } from './types/medication-request.js';
 export { mapMedicationRequest } from './mappers/medication-request.js';
+
+export type { FhirObservationOptions } from './fhir-faker.js';
+export type { FhirObservation, FhirObservationComponent } from './types/observation.js';
+export type { FhirClinicalObservationResult } from './mappers/observation.js';
+export {
+  mapObservation,
+  mapBloodPressure,
+  mapClinicalObservations,
+  FHIR_OBSERVATION_CATEGORY_SYSTEM,
+  FHIR_DATA_ABSENT_REASON_SYSTEM,
+} from './mappers/observation.js';

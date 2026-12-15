@@ -1,5 +1,6 @@
 import { MedMock } from '@healthkitos/medmock';
 import type {
+  ObservationOptions,
   Allergy,
   Condition,
   MedicationOptions,
@@ -23,6 +24,13 @@ import type { FhirAllergyIntolerance } from './types/allergy-intolerance.js';
 
 import { mapMedicationRequest } from './mappers/medication-request.js';
 import type { FhirMedicationRequest } from './types/medication-request.js';
+
+import { mapObservation } from './mappers/observation.js';
+import type { FhirObservation } from './types/observation.js';
+
+export interface FhirObservationOptions extends Omit<ObservationOptions, 'encounter'> {
+  encounter?: FhirEncounter;
+}
 
 export interface FhirMedicationRequestOptions extends Omit<
   MedicationOptions,
@@ -144,6 +152,22 @@ export class FhirFaker {
     const medication = this.mock.medication(source, input);
     const resource = mapMedicationRequest(medication, source);
     this.identities.register('MedicationRequest', resource.id, [medication.id]);
+    return resource;
+  }
+
+  observation(patient: FhirPatient, options: FhirObservationOptions = {}): FhirObservation {
+    const source = this.requirePatient(patient);
+    const { encounter, ...rest } = options;
+    const input: ObservationOptions = rest;
+    if (encounter !== undefined) {
+      const stored = this.encounters.get(encounter.id);
+      if (!stored || encounter.resourceType !== 'Encounter' || stored.patientId !== source.id)
+        throw new RangeError('Invalid observation encounter.');
+      input.encounter = stored;
+    }
+    const observation = this.mock.observation(source, input);
+    const resource = mapObservation(observation, source);
+    this.identities.register('Observation', resource.id, [observation.id]);
     return resource;
   }
 

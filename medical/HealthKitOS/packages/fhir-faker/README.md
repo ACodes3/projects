@@ -259,6 +259,37 @@ are stored in notes. No dispensing, medication administration, prescriber identi
 RxNorm/SNOMED coding is invented. Public types include `FhirMedicationRequest` and `FhirDosage`.
 See the [mapping specification](../../specs/algorithms/fhir-medication-request.md).
 
+## Observation and physical measurements
+
+```typescript
+import { FhirFaker, mapClinicalObservations } from '@healthkitos/fhir-faker';
+import { MedMock } from '@healthkitos/medmock';
+
+const options = { seed: 42, locale: 'sl', referenceDate: '2026-12-09' } as const;
+const faker = new FhirFaker(options);
+const patient = faker.patient();
+const encounter = faker.encounter(patient, { status: 'finished' });
+const heartRate = faker.observation(patient, { encounter, code: 'HK-OBS-001', value: 80 });
+const record = new MedMock(options).clinicalPatient();
+const { resources, registry } = mapClinicalObservations(record);
+```
+
+`observation` accepts `FhirObservationOptions`, a MedMock ObservationOptions with a FHIR
+Encounter from this generator instead of a source Encounter. `mapObservation(source, patient,
+mode?)` converts independent measurements and non-pressure clinical measurements. Independent
+blood pressure fixtures preserve the available component and mark the missing component unknown.
+`mapBloodPressure(systolic, diastolic, patient, mode?)` converts explicitly related clinical
+pressure pairs, preserving both original identifiers under one deterministic panel ID.
+
+`mapClinicalObservations(record, mode?)` returns the complete modeled vital-sign subset and an
+Observation identity registry. Clinical timestamps, codes, quantities, units and references are
+preserved. Existing height, weight and BMI observations cover the physical profile without duplicate
+resources; BMI references its corresponding height and weight. Missing/inconsistent clinical sets
+or unmatched physical snapshots are rejected, not filled with fabricated measurements. Original
+measurement IDs resolve through the registry; measurement-set and physical-profile aliases use
+`targets()` because they are one-to-many. Independent lab fixtures use local codes; coordinated lab
+panels and specimens are separate work. See the [mapping specification](../../specs/algorithms/fhir-observations.md).
+
 ## Reproducibility
 
 Terminology mapping is deterministic and does not consume random generator state, depend on the
