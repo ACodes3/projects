@@ -1,0 +1,42 @@
+{
+  "version": "1.0.0",
+  "fhirVersion": "4.0.1",
+  "derivedIds": [
+    {
+      "namespace": "bp",
+      "parts": ["VSET-123"],
+      "expected": "d.2.bp8.VSET-123"
+    },
+    {
+      "namespace": "lab",
+      "parts": ["LAB-123", "TSH"],
+      "expected": "d.3.lab7.LAB-1233.TSH"
+    },
+    {
+      "namespace": "lab",
+      "parts": ["a.b", "c"],
+      "expected": "d.3.lab3.a.b1.c"
+    },
+    {
+      "namespace": "lab",
+      "parts": ["a", "b.c"],
+      "expected": "d.3.lab1.a3.b.c"
+    }
+  ],
+  "logicalIds": [
+    { "input": "PAT-A0DA341E1935", "valid": true },
+    { "input": "a.b-1", "valid": true },
+    { "input": "a_b", "valid": false },
+    { "input": "a/b", "valid": false },
+    { "input": ".", "valid": false },
+    { "input": "..", "valid": false },
+    { "input": "", "valid": false },
+    { "input": "12345678-ABCD-4123-8123-123456789ABC", "valid": false },
+    { "input": "12345678-abcd-4123-8123-123456789abc", "valid": true }
+  ],
+  "patient": {
+    "id": "PAT-A0DA341E1935",
+    "reference": "Patient/PAT-A0DA341E1935",
+    "fullUrl": "https://healthkitos.invalid/fhir/Patient/PAT-A0DA341E1935"
+  }
+}

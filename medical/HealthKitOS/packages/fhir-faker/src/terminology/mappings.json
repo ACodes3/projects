@@ -1,0 +1,80 @@
+{
+  "fhirVersion": "4.0.1",
+  "mappingVersion": "1.0.0",
+  "sources": {
+    "vitalSigns": "https://hl7.org/fhir/R4/observation-vitalsigns.html",
+    "units": "https://hl7.org/fhir/R4/valueset-ucum-units.html"
+  },
+  "bloodPressurePanelCode": "85354-9",
+  "vitalSigns": {
+    "HK-OBS-001": {
+      "loincCode": "8867-4",
+      "sourceUnit": "bpm",
+      "bloodPressureComponent": false
+    },
+    "HK-OBS-002": {
+      "loincCode": "8480-6",
+      "sourceUnit": "mmHg",
+      "bloodPressureComponent": true
+    },
+    "HK-OBS-003": {
+      "loincCode": "8462-4",
+      "sourceUnit": "mmHg",
+      "bloodPressureComponent": true
+    },
+    "HK-OBS-004": {
+      "loincCode": "8310-5",
+      "sourceUnit": "°C",
+      "bloodPressureComponent": false
+    },
+    "HK-OBS-005": {
+      "loincCode": "2708-6",
+      "sourceUnit": "%",
+      "bloodPressureComponent": false
+    },
+    "HK-OBS-006": {
+      "loincCode": "9279-1",
+      "sourceUnit": "breaths/min",
+      "bloodPressureComponent": false
+    },
+    "HK-OBS-007": {
+      "loincCode": "29463-7",
+      "sourceUnit": "kg",
+      "bloodPressureComponent": false
+    },
+    "HK-OBS-008": {
+      "loincCode": "8302-2",
+      "sourceUnit": "cm",
+      "bloodPressureComponent": false
+    },
+    "HK-CVIT-001": {
+      "loincCode": "39156-5",
+      "sourceUnit": "kg/m²",
+      "bloodPressureComponent": false
+    }
+  },
+  "units": {
+    "bpm": "/min",
+    "breaths/min": "/min",
+    "mmHg": "mm[Hg]",
+    "°C": "Cel",
+    "%": "%",
+    "kg": "kg",
+    "cm": "cm",
+    "kg/m²": "kg/m2",
+    "10^12/L": "10*12/L",
+    "10^9/L": "10*9/L",
+    "g/dL": "g/dL",
+    "fL": "fL",
+    "pg": "pg",
+    "mmol/L": "mmol/L",
+    "µmol/L": "umol/L",
+    "U/L": "U/L",
+    "g/L": "g/L",
+    "mIU/L": "m[IU]/L",
+    "pmol/L": "pmol/L",
+    "µg/L": "ug/L",
+    "mg": "mg",
+    "microgram": "ug"
+  }
+}

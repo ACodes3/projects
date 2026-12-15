@@ -3812,6 +3812,16 @@ accuracy or medical safety.
 - [ ] Interactive playground
 - [ ] First npm release
 
+## FHIR interoperability
+
+MedMock records remain the native synthetic clinical model; they are not FHIR resources.
+The downstream [FHIR Faker package](../fhir-faker/README.md) converts complete validated
+MedMock clinical records through `convertClinicalPatient` and `convertClinicalPopulation`.
+It preserves source identities and exposes resource graphs, coverage metadata and registry
+aliases. For Bundles, FHIR validation and JSON/NDJSON exports, see the
+[FHIR Faker integration guide](../fhir-faker/docs/USAGE.md).
+This feature-branch integration does not add a dependency from MedMock to FHIR Faker.
+
 ## Known Limitations
 
 MedMock intentionally uses bounded synthetic
