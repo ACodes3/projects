@@ -13,12 +13,12 @@ healthcare services.
 
 ## Packages
 
-| Package                   | Description                                                                                | Status                                             |
-| ------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------- |
-| `@healthkitos/core`       | Shared random generation, identifier generation and calendar utilities                     | Implemented                                        |
-| `@healthkitos/medmock`    | Synthetic patient records, longitudinal clinical histories, validation and dataset exports | Implemented                                        |
-| `@healthkitos/fhir-faker` | Deterministic FHIR R4 fixtures, Bundles, validation and exports                            | Implemented on feature branch; integration pending |
-| `@healthkitos/healthlint` | Healthcare data linting                                                                    | Planned                                            |
+| Package                   | Description                                                                                | Status                     |
+| ------------------------- | ------------------------------------------------------------------------------------------ | -------------------------- |
+| `@healthkitos/core`       | Shared random generation, identifier generation and calendar utilities                     | Implemented                |
+| `@healthkitos/medmock`    | Synthetic patient records, longitudinal clinical histories, validation and dataset exports | Implemented                |
+| `@healthkitos/fhir-faker` | Deterministic FHIR R4 fixtures, Bundles, validation and exports                            | Complete; merged into main |
+| `@healthkitos/healthlint` | Healthcare data linting                                                                    | Planned                    |
 
 ## Features
 
@@ -279,7 +279,7 @@ behavior and future language ports.
 - [x] TypeScript workspace
 - [x] Core utilities
 - [x] MedMock
-- [x] FHIR Faker implementation (feature branch; merge pending)
+- [x] FHIR Faker
 - [ ] HealthLint
 - [ ] Interactive playground
 - [ ] Additional programming languages
