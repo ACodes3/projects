@@ -5,7 +5,8 @@ Deterministic FHIR R4 resources and synthetic healthcare interoperability fixtur
 ## Status
 
 Early development, version `0.0.1`. Terminology, resource identities, Patient and Encounter
-fixture generation, and Patient/Encounter mapping are implemented. Complete longitudinal conversion,
+fixture generation, and Patient/Encounter mapping are implemented. Condition and AllergyIntolerance
+fixture generation and mapping are also implemented. Complete longitudinal conversion,
 Bundles, validation and serialization are planned, not yet available.
 The package is private within the HealthKitOS pnpm workspace and has not been published to npm.
 
@@ -198,6 +199,35 @@ The public types `FhirIdentity`, `FhirReference`, `FhirIdentifier`, `FhirMeta`, 
 `FhirResourceType`, and `FhirReferenceMode` describe the generated subset. They are not exhaustive
 FHIR R4 resource interfaces. The identity registry itself does not create full FHIR resources or validate them.
 See the [identity specification](../../specs/algorithms/fhir-identities.md).
+
+## Condition and AllergyIntolerance
+
+```typescript
+import { FhirFaker } from '@healthkitos/fhir-faker';
+
+const faker = new FhirFaker({ seed: 42, locale: 'sl', referenceDate: '2026-12-09' });
+const patient = faker.patient();
+const encounter = faker.encounter(patient, { status: 'finished' });
+const condition = faker.condition(patient, { encounter, code: 'HK-CON-001' });
+const allergy = faker.allergyIntolerance(patient, { code: 'HK-ALG-001' });
+```
+
+`condition` accepts `FhirConditionOptions` (MedMock ConditionOptions with a FHIR Encounter
+instead of a MedMock Encounter). `allergyIntolerance` accepts MedMock AllergyOptions.
+Both methods use the stored source patient; the linked encounter must be registered for that patient.
+Reset clears stored patients and encounters. Independent fixtures do not imply clinical coordination.
+
+Convert actual clinical records with `mapCondition(source, patient, mode?)` and
+`mapAllergyIntolerance(source, patient, mode?)`. Both accept ordinary and clinical MedMock records.
+Clinical severity and manifestations are preserved as text when standardized coding is unavailable.
+The exported status system constants are `FHIR_CONDITION_CLINICAL_SYSTEM` and
+`FHIR_ALLERGY_CLINICAL_SYSTEM`. Public resource types are `FhirCondition`, `FhirAllergyIntolerance`,
+`FhirAllergyReaction`, and `FhirTextConcept`.
+
+Allergy resolution dates are retained in a narrative note, not a fabricated R4 field. Medication
+and vaccine exclusions remain in MedMock. Verification status is omitted where the source provides
+no such information. See the [mapping specification](../../specs/algorithms/fhir-condition-allergy.md)
+for the precise contract and limitations.
 
 ## Reproducibility
 

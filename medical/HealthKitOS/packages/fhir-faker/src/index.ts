@@ -19,3 +19,11 @@ export type { FhirEncounter, FhirPeriod } from './types/encounter.js';
 export { mapPatient } from './mappers/patient.js';
 export { mapEncounter, FHIR_ENCOUNTER_CLASS_SYSTEM } from './mappers/encounter.js';
 export { FhirFaker } from './fhir-faker.js';
+export type { FhirCondition, FhirTextConcept } from './types/condition.js';
+export type { FhirAllergyIntolerance, FhirAllergyReaction } from './types/allergy-intolerance.js';
+export type { FhirConditionOptions } from './fhir-faker.js';
+export { mapCondition, FHIR_CONDITION_CLINICAL_SYSTEM } from './mappers/condition.js';
+export {
+  mapAllergyIntolerance,
+  FHIR_ALLERGY_CLINICAL_SYSTEM,
+} from './mappers/allergy-intolerance.js';
