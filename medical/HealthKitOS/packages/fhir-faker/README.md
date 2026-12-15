@@ -7,8 +7,9 @@ Deterministic FHIR R4 resources and synthetic healthcare interoperability fixtur
 Early development, version `0.0.1`. Terminology, resource identities, Patient and Encounter
 fixture generation, and Patient/Encounter mapping are implemented. Condition and AllergyIntolerance
 fixture generation and mapping are also implemented, together with MedicationRequest and modeled
-clinical dosage mapping. Complete longitudinal conversion,
-Bundles, validation and serialization are planned, not yet available.
+clinical dosage mapping. Observation fixtures, clinical vital-sign conversion, and laboratory
+DiagnosticReport, Specimen and analyte Observation conversion are implemented. Complete
+longitudinal conversion, Bundles, validation and serialization remain planned.
 The package is private within the HealthKitOS pnpm workspace and has not been published to npm.
 
 ## Overview
@@ -288,7 +289,49 @@ resources; BMI references its corresponding height and weight. Missing/inconsist
 or unmatched physical snapshots are rejected, not filled with fabricated measurements. Original
 measurement IDs resolve through the registry; measurement-set and physical-profile aliases use
 `targets()` because they are one-to-many. Independent lab fixtures use local codes; coordinated lab
-panels and specimens are separate work. See the [mapping specification](../../specs/algorithms/fhir-observations.md).
+panels and specimens are converted separately as described below. See the [mapping specification](../../specs/algorithms/fhir-observations.md).
+
+## Laboratory panels and specimens
+
+```typescript
+import { MedMock } from '@healthkitos/medmock';
+import { mapLaboratoryPanel, mapClinicalLaboratories } from '@healthkitos/fhir-faker';
+
+const source = new MedMock({
+  seed: 42,
+  locale: 'sl',
+  referenceDate: '2026-12-09',
+}).clinicalPatient();
+const panel = source.laboratoryPanels[0];
+if (panel !== undefined) {
+  const { report, specimen, observations } = mapLaboratoryPanel(panel, source.patient);
+  console.log(report, specimen, observations);
+}
+const { resources, registry } = mapClinicalLaboratories(source);
+```
+
+All six modeled panel types and 34 analyte codes are supported. Each panel becomes a final
+DiagnosticReport, one deterministically identified Specimen and one quantity Observation per
+analyte. Values, reference intervals, synthetic population labels, fasting flags, specimen type,
+collection and reporting times are preserved. UCUM units reuse the existing quantity mapper.
+Panel, analyte and specimen concepts use project-local codes; no unsupported LOINC/SNOMED
+translation is asserted. Interpretation uses HL7 `L`, `N`, `H`; fasting uses `F`, `NF`.
+
+The report keeps the source panel ID. The specimen ID is `deriveFhirId('specimen', panel.id)`;
+result IDs are `deriveFhirId('lab', panel.id, result.code)`. All outputs are associated with the
+source panel key. Use `registry.referenceForSource(panel.id, 'DiagnosticReport')` for a note's
+panel reference, `registry.referenceForSource(panel.id, 'Specimen')` for its specimen, and
+`registry.targets(panel.id)` for all targets. Analytes also resolve by their individual derived IDs.
+Both relative and absolute references are supported. The laboratory registry only includes the
+laboratory resources; the patient and encounter resources must be assembled separately.
+
+The input must be an existing synthetic MedMock panel or clinical record. This is a conversion
+API, not an independent panel generator. Source condition relationships are checked in the
+record converter but are not emitted as invented DiagnosticReport reason fields. Specimen
+identity is one-per-panel because the source has no independent specimen ID or shared specimen
+identity. No assay method, specimen receipt event, collection actor, independent issue timestamp
+or clinical conclusion is generated. The report publication time is also used as the release time
+of its analyte results. See the [mapping specification](../../specs/algorithms/fhir-laboratories.md).
 
 ## Reproducibility
 

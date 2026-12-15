@@ -42,3 +42,22 @@ export {
   FHIR_OBSERVATION_CATEGORY_SYSTEM,
   FHIR_DATA_ABSENT_REASON_SYSTEM,
 } from './mappers/observation.js';
+
+export type {
+  FhirDiagnosticReport,
+  FhirSpecimen,
+  FhirLabReferenceRange,
+  FhirLabObservation,
+  FhirLaboratoryResource,
+} from './types/laboratory.js';
+export type {
+  FhirLaboratoryPanelResult,
+  FhirClinicalLaboratoryResult,
+} from './mappers/laboratory.js';
+export {
+  mapLaboratoryPanel,
+  mapClinicalLaboratories,
+  FHIR_DIAGNOSTIC_SERVICE_SYSTEM,
+  FHIR_FASTING_STATUS_SYSTEM,
+  FHIR_OBSERVATION_INTERPRETATION_SYSTEM,
+} from './mappers/laboratory.js';
