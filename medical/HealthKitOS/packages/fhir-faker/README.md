@@ -4,7 +4,7 @@ Deterministic FHIR R4 resources and synthetic healthcare interoperability fixtur
 
 ## Status
 
-Early development, version `0.0.1`. The terminology foundation is implemented. Complete FHIR
+Early development, version `0.0.1`. The terminology and resource identity foundations are implemented. Complete FHIR
 resource generation, conversion, Bundles, validation and serialization are planned, not yet available.
 The package is private within the HealthKitOS pnpm workspace and has not been published to npm.
 
@@ -114,6 +114,45 @@ specific measurement method.
 
 Mappings are case-sensitive. Unknown vital codes and mismatched units are rejected by the dedicated
 vital-sign mapper. Use the local-concept helper for unmapped concepts in other domains.
+
+## Resource identities and references
+
+```typescript
+import {
+  FhirIdentityRegistry,
+  createBusinessIdentifier,
+  createFhirFullUrl,
+  createSyntheticMeta,
+  deriveFhirId,
+} from '@healthkitos/fhir-faker';
+
+const registry = new FhirIdentityRegistry();
+const patient = registry.register('Patient', 'PAT-A0DA341E1935', ['PAT-A0DA341E1935']);
+const bloodPressure = registry.register('Observation', deriveFhirId('bp', 'VSET-123'), [
+  'systolic-source',
+  'diastolic-source',
+]);
+
+const patientReference = registry.referenceForSource(patient.id, 'Patient');
+const fullUrl = createFhirFullUrl(bloodPressure);
+const identifier = createBusinessIdentifier(patient.id);
+const meta = createSyntheticMeta();
+```
+
+The registry preserves source-to-resource relationships, supports many-to-one and one-to-many
+mappings and rejects duplicate resource identities. Relative and synthetic absolute references
+resolve within the registered dataset. Ambiguous source references throw rather than selecting
+an arbitrary resource. `deriveFhirId` uses length-prefixed ASCII parts and rejects results over
+64 characters. The synthetic URL base is not a live FHIR service.
+
+The identity API is versioned by `FHIR_IDENTITY_VERSION`. It also exports `isFhirLogicalId`,
+`isFhirResourceType`, `createFhirIdentity`, `createFhirReference`, `FHIR_RESOURCE_TYPES`,
+`FHIR_SYNTHETIC_BASE`, `HEALTHKITOS_IDENTIFIER_SYSTEM`, and `HEALTHKITOS_TAG_SYSTEM`.
+
+The public types `FhirIdentity`, `FhirReference`, `FhirIdentifier`, `FhirMeta`, `FhirResource`,
+`FhirResourceType`, and `FhirReferenceMode` describe the generated subset. They are not exhaustive
+FHIR R4 resource interfaces. The registry does not create full FHIR resources or validate them.
+See the [identity specification](../../specs/algorithms/fhir-identities.md).
 
 ## Reproducibility
 
