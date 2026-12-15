@@ -69,3 +69,17 @@ export type {
 } from './types/intervention.js';
 export type { FhirClinicalInterventionResult } from './mappers/intervention.js';
 export { mapProcedure, mapImmunization, mapClinicalInterventions } from './mappers/intervention.js';
+
+export type {
+  FhirFamilyMemberHistory,
+  FhirSocialHistoryValue,
+  FhirSocialHistoryObservation,
+  FhirHistoryResource,
+  FhirHistoryCoverage,
+} from './types/history.js';
+export type {
+  FhirFamilyHistoryResult,
+  FhirSocialHistoryResult,
+  FhirClinicalHistoryResult,
+} from './mappers/history.js';
+export { mapFamilyHistory, mapSocialHistory, mapClinicalHistory } from './mappers/history.js';

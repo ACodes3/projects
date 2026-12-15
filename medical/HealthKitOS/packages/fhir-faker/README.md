@@ -8,7 +8,8 @@ Early development, version `0.0.1`. Terminology, resource identities, Patient an
 fixture generation, and Patient/Encounter mapping are implemented. Condition and AllergyIntolerance
 fixture generation and mapping are also implemented, together with MedicationRequest and modeled
 clinical dosage mapping. Observation fixtures, clinical vital-sign conversion, and laboratory
-DiagnosticReport, Specimen and analyte Observation conversion are implemented. Complete
+DiagnosticReport, Specimen and analyte Observation conversion are implemented, together with
+Procedure, Immunization, FamilyMemberHistory and social-history Observation mapping. Complete
 longitudinal conversion, Bundles, validation and serialization remain planned.
 The package is private within the HealthKitOS pnpm workspace and has not been published to npm.
 
@@ -370,6 +371,44 @@ translation is asserted. No manufacturer, lot, dose amount, clinical actor or pr
 is inferred. These APIs convert recorded synthetic events; they do not generate independent
 procedures or vaccination schedules. Use MedMock's clinical validator for complete source
 schedule validation. See the [mapping specification](../../specs/algorithms/fhir-interventions.md).
+
+## Family and social history
+
+```ts
+import { MedMock } from '@healthkitos/medmock';
+import { mapFamilyHistory, mapSocialHistory, mapClinicalHistory } from '@healthkitos/fhir-faker';
+
+const source = new MedMock({
+  seed: 42,
+  locale: 'sl',
+  referenceDate: '2026-12-09',
+}).clinicalPatient();
+const family = mapFamilyHistory(source.familyHistory, source.patient);
+const social = mapSocialHistory(source.socialHistory, source.patient);
+const { resources, registry, familyHistory, socialHistory } = mapClinicalHistory(source);
+```
+
+A FamilyMemberHistory represents one source entry rather than an invented uniquely identified
+relative. Relationship labels, local condition concepts, onset ages and recorded dates are preserved.
+Each entry is marked `partial` because no complete individual health history is established. Empty
+source histories generate no fictitious relatives, but coverage includes the original source ID,
+recorded date and resource count. Multiple entries with the same relationship label are preserved
+without inferring whether they concern the same person.
+
+Social-history Observations preserve smoking status, current and historical cigarettes per day,
+smoking duration, pack-years, known start and stop dates, alcohol units per week, physical activity,
+occupation and living arrangements. Date-only precision is preserved. Missing optional historical
+exposure values and inapplicable dates are omitted, while explicit zero quantities remain zero.
+Source-dependent units (cigarettes/day, pack-years and alcohol units/week) retain text without a
+standardized unit claim. Known year and minute/week units use UCUM. No encounter, observer or
+clinical interpretation is inferred.
+
+`mapFamilyHistory`, `mapSocialHistory` and `mapClinicalHistory` return resources, coverage and a
+history-only registry in relative or absolute reference mode. Source IDs map to multiple resource
+identities; individual derived IDs are unambiguous. Empty family history has coverage but no
+FHIR target. The family entry ordinal is an entry key, not a persistent person identity. The
+caller still assembles the Patient and other clinical resources separately. See the
+[history mapping specification](../../specs/algorithms/fhir-history.md).
 
 ## Reproducibility
 
