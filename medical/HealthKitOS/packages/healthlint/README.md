@@ -2,9 +2,9 @@
 
 Offline healthcare data quality utilities. Private workspace package, version 0.0.1, MIT.
 
-HealthLint currently provides diagnostic construction and input preparation for JSON, CSV,
-NDJSON and in-memory records. Rule execution, quality scoring and clinical validation
-are not yet implemented.
+HealthLint provides diagnostic construction, input preparation for JSON, CSV,
+NDJSON and in-memory records, and configurable synchronous rule execution.
+Built-in healthcare rules and quality scoring are not yet implemented.
 
 ## Local development
 
@@ -40,8 +40,8 @@ cloned or sanitized when enabled. Supply only trusted JSON-compatible evidence.
 Messages, identifiers and suggestions can themselves contain sensitive data;
 this helper is not a de-identification tool.
 
-The report, configuration and rule result types are exported as contracts for later
-implementation phases. No analysis or scoring behavior is implied by these types.
+The report, configuration and rule result types are used by the rule engine below.
+Scoring remains unimplemented.
 
 See [the diagnostic specification](../../specs/algorithms/healthlint-diagnostics.md).
 
@@ -73,3 +73,54 @@ JSON Pointer path and optional physical line number without echoing input values
 JSON numbers use JavaScript number semantics; this is not a byte-preserving parser.
 
 See the [input specification](../../specs/algorithms/healthlint-inputs.md).
+
+## Rule execution
+
+```typescript
+import { HealthLint } from '@healthkitos/healthlint';
+import type { HealthLintRule } from '@healthkitos/healthlint';
+
+const rule: HealthLintRule = {
+  id: 'example.require-records',
+  description: 'Require at least one prepared record.',
+  category: 'structure',
+  severity: 'error',
+  formats: ['generic', 'medmock', 'fhir-r4'],
+  evaluate: ({ input }) =>
+    input.records.length === 0
+      ? [
+          {
+            ruleId: 'example.require-records',
+            category: 'structure',
+            severity: 'error',
+            message: 'No prepared records.',
+            path: '',
+          },
+        ]
+      : [],
+};
+
+const lint = new HealthLint([rule]);
+const report = lint.analyze([], {
+  rules: { 'example.require-records': { severity: 'warning' } },
+});
+// complete: true, valid: true, warnings: 1, score: null
+```
+
+Register additional trusted synchronous rules using `registerRule(rule)`. Rules
+execute in registration order and receive a frozen input snapshot, frozen
+rule-specific JSON options, an optional explicit reference date and an evidence
+flag. Rule definitions are copied on registration. An invalid definition,
+duplicate ID, unknown configuration ID or invalid input is rejected before
+analysis. A rule exception or invalid finding fails that rule atomically without
+aborting subsequent rules. Disabled and format-inapplicable rules are skipped.
+
+The report is complete only when at least one rule executed successfully and no
+rule failed. It is valid only when complete and no error findings exist. These
+flags reflect the supplied rules, not clinical or official FHIR conformance.
+No built-in rules are registered yet. Scores and metrics remain `null` and `{}`.
+Custom rules are trusted code, not sandboxed; their messages and optional
+identifiers may contain sensitive data. The engine does not expose thrown error
+messages, and evidence is excluded unless explicitly enabled.
+
+See the [rule engine specification](../../specs/algorithms/healthlint-rule-engine.md).

@@ -1,5 +1,4 @@
-export const HEALTHLINT_VERSION = '0.0.1';
-export const HEALTHLINT_DIAGNOSTIC_VERSION = '1.0.0';
+export { HEALTHLINT_VERSION, HEALTHLINT_DIAGNOSTIC_VERSION } from './version.js';
 
 export { HEALTHLINT_CATEGORIES, HEALTHLINT_SEVERITIES } from './types/diagnostic.js';
 export type {
@@ -42,3 +41,5 @@ export type {
   HealthLintPreparedInput,
   HealthLintResolvedFormat,
 } from './types/input.js';
+export { HealthLint } from './engine/healthlint.js';
+export type { HealthLintContext, HealthLintRule } from './types/rule.js';
