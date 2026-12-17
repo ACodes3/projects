@@ -30,3 +30,15 @@ export {
   isHealthLintRuleId,
   isHealthLintSeverity,
 } from './diagnostics/issue.js';
+export { HealthLintInputError } from './input/error.js';
+export { prepareHealthLintInput } from './input/prepare.js';
+export type {
+  HealthLintInputErrorCode,
+  HealthLintInputOptions,
+  HealthLintInputRecord,
+  HealthLintInputShape,
+  HealthLintJsonObject,
+  HealthLintJsonValue,
+  HealthLintPreparedInput,
+  HealthLintResolvedFormat,
+} from './types/input.js';

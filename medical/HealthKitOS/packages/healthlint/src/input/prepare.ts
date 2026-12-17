@@ -1,0 +1,140 @@
+import type { HealthLintEncoding } from '../types/options.js';
+import type {
+  HealthLintInputOptions,
+  HealthLintInputRecord,
+  HealthLintInputShape,
+  HealthLintJsonObject,
+  HealthLintJsonValue,
+  HealthLintPreparedInput,
+} from '../types/input.js';
+import { detectFormat, medmockShape, scenarioCollections } from '../adapters/detect.js';
+import { HealthLintInputError } from './error.js';
+import { parseCsv, parseJson, parseNdjson } from './text.js';
+import { isJsonObject, pointer, snapshot } from './value.js';
+
+function parseText(
+  text: string,
+  options: HealthLintInputOptions,
+): { value: unknown; encoding: HealthLintEncoding; lines?: number[] } {
+  const clean = text.startsWith('\ufeff') ? text.slice(1) : text;
+  const delimiter = options.csvDelimiter ?? ',';
+  if (options.encoding === 'csv') return { ...parseCsv(clean, delimiter), encoding: 'csv' };
+  if (options.encoding === 'ndjson') return { ...parseNdjson(clean), encoding: 'ndjson' };
+  if (options.encoding === 'json') return { ...parseJson(clean), encoding: 'json' };
+  try {
+    return { ...parseJson(clean), encoding: 'json' };
+  } catch {
+    // Only attempt NDJSON if multiple nonblank lines begin as JSON objects.
+    const lines = clean.split(/\r?\n/).filter((line) => line.trim());
+    if (lines.length > 1 && lines.every((line) => line.trimStart().startsWith('{'))) {
+      return { ...parseNdjson(clean), encoding: 'ndjson' };
+    }
+    if (clean.trimStart().startsWith('[') || clean.trimStart().startsWith('{'))
+      return { ...parseJson(clean), encoding: 'json' };
+    if (lines.length > 1 && (lines[0] ?? '').includes(delimiter)) {
+      return { ...parseCsv(clean, delimiter), encoding: 'csv' };
+    }
+    throw new HealthLintInputError('UNKNOWN_ENCODING', 'Specify JSON, CSV or NDJSON explicitly.');
+  }
+}
+
+export function prepareHealthLintInput(
+  input: unknown,
+  options: Readonly<HealthLintInputOptions> = {},
+): HealthLintPreparedInput {
+  const maxDepth = options.maxDepth ?? 128;
+  if (
+    !Number.isSafeInteger(maxDepth) ||
+    maxDepth < 1 ||
+    maxDepth > 256 ||
+    (options.format !== undefined &&
+      !['auto', 'generic', 'medmock', 'fhir-r4'].includes(options.format)) ||
+    (options.encoding !== undefined && !['json', 'csv', 'ndjson'].includes(options.encoding)) ||
+    (options.csvDelimiter !== undefined && ![',', ';', '\t'].includes(options.csvDelimiter))
+  ) {
+    throw new HealthLintInputError('INVALID_OPTIONS', 'Invalid input preparation options.');
+  }
+  if (typeof input !== 'string' && options.encoding !== undefined) {
+    throw new HealthLintInputError('INVALID_OPTIONS', 'Text encoding requires string input.');
+  }
+  const parsed =
+    typeof input === 'string'
+      ? parseText(input, options)
+      : { value: input, encoding: 'object' as const };
+  const root = snapshot(parsed.value, maxDepth);
+  if (!isJsonObject(root) && !Array.isArray(root)) {
+    throw new HealthLintInputError('INVALID_ROOT', 'Expected a record object or array.');
+  }
+  const data = root as HealthLintJsonObject | readonly HealthLintJsonValue[];
+  const format =
+    options.format === undefined || options.format === 'auto'
+      ? parsed.encoding === 'csv'
+        ? 'generic'
+        : detectFormat(data)
+      : options.format;
+  if (parsed.encoding === 'csv' && format !== 'generic') {
+    throw new HealthLintInputError(
+      'FORMAT_MISMATCH',
+      'CSV requires generic analysis until explicit semantic mapping is supplied.',
+    );
+  }
+  let shape: HealthLintInputShape = 'record';
+  const records: HealthLintInputRecord[] = [];
+  function add(value: HealthLintJsonValue, path: string, line?: number, collection?: string): void {
+    records.push(
+      Object.freeze({
+        value,
+        path,
+        ...(line === undefined ? {} : { line }),
+        ...(collection === undefined ? {} : { collection }),
+      }),
+    );
+  }
+  if (Array.isArray(data)) {
+    shape = 'array';
+    const lines = 'lines' in parsed ? parsed.lines : undefined;
+    for (const [index, value] of (data as readonly HealthLintJsonValue[]).entries())
+      add(value, pointer('', index), lines?.[index]);
+  } else {
+    const object = data as HealthLintJsonObject;
+    if (format === 'fhir-r4' && object.resourceType === 'Bundle') {
+      shape = 'bundle';
+      if (Array.isArray(object.entry)) {
+        for (const [index, item] of (object.entry as readonly HealthLintJsonValue[]).entries()) {
+          const path = `/entry/${index}`;
+          if (isJsonObject(item) && Object.hasOwn(item, 'resource'))
+            add(item.resource as HealthLintJsonValue, `${path}/resource`);
+          else add(item, path);
+        }
+      }
+    } else if (
+      format === 'medmock' &&
+      (medmockShape(object) === 'clinical-dataset' || Object.hasOwn(object, 'records'))
+    ) {
+      shape = 'clinical-dataset';
+      if (Array.isArray(object.records)) {
+        for (const [index, item] of (object.records as readonly HealthLintJsonValue[]).entries())
+          add(item, `/records/${index}`);
+      }
+    } else if (
+      format === 'medmock' &&
+      (medmockShape(object) === 'scenario' || Object.hasOwn(object, 'patients'))
+    ) {
+      shape = 'scenario';
+      for (const collection of scenarioCollections) {
+        const values = object[collection];
+        if (Array.isArray(values)) {
+          for (const [index, item] of (values as readonly HealthLintJsonValue[]).entries())
+            add(item, `/${collection}/${index}`, undefined, collection);
+        }
+      }
+    } else add(object, '');
+  }
+  return Object.freeze({
+    format,
+    encoding: parsed.encoding,
+    shape,
+    root: data,
+    records: Object.freeze(records),
+  });
+}
