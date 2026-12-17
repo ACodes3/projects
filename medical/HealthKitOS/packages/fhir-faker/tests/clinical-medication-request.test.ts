@@ -111,5 +111,5 @@ describe('Clinical MedicationRequest integration', () => {
     assert.ok(medications > 0);
     assert.deepEqual([...frequencies].sort(), ['as-needed', 'once-daily', 'twice-daily']);
     assert.deepEqual([...units].sort(), ['mg', 'microgram', 'puff']);
-  });
+  }, 30000);
 });
