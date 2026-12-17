@@ -4,8 +4,8 @@ Offline healthcare data quality utilities. Private workspace package, version 0.
 
 HealthLint provides diagnostic construction, input preparation for JSON, CSV,
 NDJSON and in-memory records, and configurable synchronous rule execution.
-The standard rule catalog includes structural, completeness, identity, reference
-and temporal checks. Clinical, terminology and quality scoring checks are later milestones.
+The standard rule catalog includes structural, completeness, identity, reference,
+temporal and selected clinical consistency checks. Terminology and quality scoring checks are later milestones.
 
 ## Local development
 
@@ -180,7 +180,7 @@ for exact field coverage, diagnostic ownership, ordering and limitations.
 
 The standard factory registers the six structural rules, then the five rules
 in `HEALTHLINT_COMPLETENESS_RULES`, then six identity, seven reference and seven
-temporal rules, then any custom rules. The constructor still
+temporal rules, seven clinical rules, then any custom rules. The constructor still
 uses only explicitly supplied rules. Generic completeness is intentionally
 caller-configured rather than inferring a schema from field names.
 
@@ -225,7 +225,7 @@ for exact coverage, null handling, conditional fields, configuration and limitat
 ## Built-in identity and duplicate detection
 
 `HEALTHLINT_IDENTITY_RULES` contains six rules. The standard factory registers
-all 31 structural, completeness, identity, reference and temporal rules before custom rules.
+all 38 structural, completeness, identity, reference, temporal and clinical rules before custom rules.
 Use `new HealthLint(HEALTHLINT_IDENTITY_RULES)` for identity-only checks.
 
 ```typescript
@@ -300,7 +300,7 @@ uniquely resolved target. No external URL is fetched or assumed to exist.
 ### Temporal validation (Phase 4.9)
 
 `HEALTHLINT_TEMPORAL_RULES` exposes seven configurable offline rules. Use the
-standard factory for all 31 rules, or select the temporal-only catalog with
+standard factory for all 38 rules, or select the temporal-only catalog with
 `new HealthLint(HEALTHLINT_TEMPORAL_RULES)`.
 
 | Built-in rule             | Scope                                                                     |
@@ -352,3 +352,46 @@ optional and describes defects without embedding raw clinical dates.
 See the [temporal rule specification](../../specs/algorithms/healthlint-temporal.md)
 for exact supported fields, precision policy and limitations. These checks are
 not a full schema-aware FHIR validator or clinical safety assessment.
+
+## Built-in clinical consistency validation
+
+`HEALTHLINT_CLINICAL_RULES` contains seven rules, registered after the temporal
+catalog and before custom rules. The clinical-only catalog can also be supplied
+to the original `HealthLint` constructor.
+
+| Rule                              | Scope                                                                            |
+| --------------------------------- | -------------------------------------------------------------------------------- |
+| `clinical.medmock-demographics`   | Recorded age, birth date and source reference date consistency                   |
+| `clinical.medmock-physical`       | Height, weight, BMI, dated snapshots and matched vital measurement sets          |
+| `clinical.medmock-laboratory`     | Supplied intervals and interpretations; modeled CBC, lipid and iron calculations |
+| `clinical.medmock-dosage`         | Dose amount, administration limit, frequency and treatment duration              |
+| `clinical.medmock-social-history` | Smoking status, supplied dates, duration and historical exposure                 |
+| `clinical.fhir-observation`       | Selected Observation and component value choices and absence consistency         |
+| `clinical.fhir-condition`         | Abatement and entered-in-error clinical status consistency                       |
+
+```typescript
+import { HealthLint, HEALTHLINT_CLINICAL_RULES } from '@healthkitos/healthlint';
+
+const report = new HealthLint(HEALTHLINT_CLINICAL_RULES).analyze(
+  {
+    synthetic: true,
+    givenName: 'Synthetic',
+    birthDate: '2000-02-29',
+    referenceDate: '2024-02-29',
+    age: 25,
+  },
+  { includeEvidence: true },
+);
+// report.issues[0]?.ruleId === 'clinical.medmock-demographics'
+// report.issues[0]?.path === '/age'
+```
+
+MedMock calculations use its existing synthetic model and units; they are not
+universal laboratory equations, population reference ranges or dosing guidance.
+Missing, ambiguous or noncomparable operands are not invented. FHIR checks do
+not enforce the synthetic model on arbitrary external FHIR resources. No
+clinical accuracy, treatment safety or full FHIR conformance is claimed. The
+clinical rules accept the existing enabled/severity configuration and have no
+rule-specific options. Evidence describes the inconsistency without raw patient
+values. See the [clinical rule specification](../../specs/algorithms/healthlint-clinical.md)
+for the precise scope and limitations.

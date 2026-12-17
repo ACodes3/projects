@@ -1,3 +1,4 @@
+import { HEALTHLINT_CLINICAL_RULES } from '../rules/clinical.js';
 import { HEALTHLINT_TEMPORAL_RULES } from '../rules/temporal.js';
 import { HEALTHLINT_REFERENCE_RULES } from '../rules/reference.js';
 import { HEALTHLINT_IDENTITY_RULES } from '../rules/identity.js';
@@ -14,6 +15,7 @@ export function createHealthLint(additionalRules: readonly HealthLintRule[] = []
     ...HEALTHLINT_IDENTITY_RULES,
     ...HEALTHLINT_REFERENCE_RULES,
     ...HEALTHLINT_TEMPORAL_RULES,
+    ...HEALTHLINT_CLINICAL_RULES,
     ...additionalRules,
   ]);
 }

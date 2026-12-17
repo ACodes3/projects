@@ -33,9 +33,9 @@ describe('Temporal validation', () => {
     const ids = createHealthLint()
       .analyze({})
       .ruleResults.map((result) => result.ruleId);
-    assert.equal(ids.length, 31);
+    assert.equal(ids.length, 38);
     assert.deepEqual(
-      ids.slice(-7),
+      ids.slice(-14, -7),
       HEALTHLINT_TEMPORAL_RULES.map((rule) => rule.id),
     );
   });
