@@ -193,6 +193,16 @@ FHIR conformance or proof that a record is a valid MedMock record.
 | `clinical-dataset` | MedMock `records` elements, at `/records/i`                                                            |
 | `scenario`         | `patients`, `encounters`, `conditions`, `allergies`, `medications`, `observations` in that fixed order |
 
+A single nonblank NDJSON object with `resourceType: "Bundle"` is normalized to the
+Bundle root when the resolved format is FHIR R4 (automatic or explicit). Its
+encoding remains `ndjson`; entry records carry the original physical line number.
+JSON Pointers and record indices match object/JSON Bundle analysis, including
+request-only entries. The normalization occurs before snapshot depth validation.
+Multiple NDJSON objects, ordinary single resources, and explicit generic or
+MedMock analysis retain their array view. Bundle reference scopes remain separate;
+no nested Bundle flattening is introduced. NDJSON parse errors still refer to the
+original stream position. A single JSON object in automatic encoding mode remains JSON.
+
 For specialized wrappers with malformed or missing collections, the complete root is
 retained; non-array collections have no extracted record view. Subsequent structural
 rules must inspect the root, not infer validity from the number of records. Malformed

@@ -65,6 +65,10 @@ Bundles, MedMock patients, standalone addresses, contacts, encounters, condition
 allergies, medications, observations, clinical records, clinical datasets and scenarios by
 structural markers, without claiming their clinical validity. Explicit format
 selection overrides automatic classification for object/JSON/NDJSON inputs.
+A single preserved FHIR Bundle supplied as explicit NDJSON uses the same root,
+entry paths and report semantics as object/JSON input. Prepared entry records
+retain the physical NDJSON line. Ordinary resource streams, multi-object streams
+(including multiple Bundles), and explicit generic analysis retain array semantics.
 CSV uses generic string-only analysis by default, including preservation of leading
 zeroes. Explicit MedMock CSV mapping is available for the existing export schemas
 (see below); healthcare semantics are never inferred from CSV headers.

@@ -75,6 +75,19 @@ export function prepareHealthLintInput(
     typeof input === 'string'
       ? parseText(input, options)
       : { value: input, encoding: 'object' as const };
+  // A preserved Bundle is a complete FHIR document, not a stream of its entries.
+  // Only unwrap explicit, single-object NDJSON; keep other streams unchanged.
+  const candidate: unknown =
+    parsed.encoding === 'ndjson' && Array.isArray(parsed.value) && parsed.value.length === 1
+      ? parsed.value[0]
+      : undefined;
+  const ndjsonBundle =
+    (options.format === undefined || options.format === 'auto' || options.format === 'fhir-r4') &&
+    typeof candidate === 'object' &&
+    candidate !== null &&
+    'resourceType' in candidate &&
+    candidate.resourceType === 'Bundle';
+  const bundleLine = ndjsonBundle && 'lines' in parsed ? parsed.lines?.[0] : undefined;
   const root = snapshot(
     medmockCsv
       ? mapMedmockCsv(
@@ -83,7 +96,9 @@ export function prepareHealthLintInput(
           'lines' in parsed ? (parsed.lines ?? []) : [],
           medmockCsv,
         )
-      : parsed.value,
+      : ndjsonBundle
+        ? candidate
+        : parsed.value,
     maxDepth,
   );
   if (!isJsonObject(root) && !Array.isArray(root)) {
@@ -128,8 +143,8 @@ export function prepareHealthLintInput(
         for (const [index, item] of (object.entry as readonly HealthLintJsonValue[]).entries()) {
           const path = `/entry/${index}`;
           if (isJsonObject(item) && Object.hasOwn(item, 'resource'))
-            add(item.resource as HealthLintJsonValue, `${path}/resource`);
-          else add(item, path);
+            add(item.resource as HealthLintJsonValue, `${path}/resource`, bundleLine);
+          else add(item, path, bundleLine);
         }
       }
     } else if (
