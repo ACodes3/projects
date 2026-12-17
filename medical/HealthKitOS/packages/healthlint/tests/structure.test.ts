@@ -15,8 +15,12 @@ const containersId = 'structure.fhir-containers';
 const bundleId = 'structure.fhir-bundle';
 const ids = [recordId, collectionsId, medmockId, resourceId, containersId, bundleId];
 
+function createStructuralEngine(additionalRules: readonly HealthLintRule[] = []) {
+  return new HealthLint([...HEALTHLINT_STRUCTURAL_RULES, ...additionalRules]);
+}
+
 function analyze(input: unknown, options?: HealthLintOptions) {
-  return createHealthLint().analyze(input, options);
+  return createStructuralEngine().analyze(input, options);
 }
 
 function paths(input: unknown, options?: HealthLintOptions) {
@@ -99,11 +103,12 @@ describe('HealthLint structural catalog', () => {
     assert.deepEqual(
       createHealthLint()
         .analyze({})
-        .ruleResults.map((result) => result.ruleId),
+        .ruleResults.slice(0, ids.length)
+        .map((result) => result.ruleId),
       ids,
     );
     assert.deepEqual(
-      createHealthLint().analyze({}),
+      createStructuralEngine().analyze({}),
       new HealthLint(HEALTHLINT_STRUCTURAL_RULES).analyze({}),
     );
   });
@@ -182,7 +187,7 @@ describe('HealthLint structural catalog', () => {
     assert.equal(JSON.stringify(evidence).includes('private value'), false);
   });
   it('supports disabling rules and severity overrides without changing defaults', () => {
-    const engine = createHealthLint();
+    const engine = createStructuralEngine();
     const warning = engine.analyze([null], { rules: { [recordId]: { severity: 'warning' } } });
     assert.equal(warning.valid, true);
     assert.equal(warning.summary.warnings, 1);
@@ -193,7 +198,7 @@ describe('HealthLint structural catalog', () => {
     assert.equal(engine.analyze([null]).summary.errors, 1);
   });
   it('keeps custom rules after built-ins and rejects ID collisions', () => {
-    const engine = createHealthLint([customRule()]);
+    const engine = createStructuralEngine([customRule()]);
     const report = engine.analyze([null]);
     assert.deepEqual(
       report.ruleResults.map((result) => result.ruleId),
@@ -203,11 +208,11 @@ describe('HealthLint structural catalog', () => {
       report.issues.map((issue) => issue.ruleId),
       [recordId, 'custom.after-structure'],
     );
-    assert.throws(() => createHealthLint([customRule(), customRule()]));
+    assert.throws(() => createStructuralEngine([customRule(), customRule()]));
     assert.throws(() => engine.registerRule({ ...customRule(), id: recordId }));
   });
   it('isolates a failed custom rule without discarding built-in findings', () => {
-    const engine = createHealthLint([
+    const engine = createStructuralEngine([
       {
         ...customRule(),
         evaluate: () => {

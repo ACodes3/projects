@@ -4,8 +4,8 @@ Offline healthcare data quality utilities. Private workspace package, version 0.
 
 HealthLint provides diagnostic construction, input preparation for JSON, CSV,
 NDJSON and in-memory records, and configurable synchronous rule execution.
-The standard rule catalog now includes structural checks. Completeness, identity,
-reference, clinical, terminology and quality scoring checks are later milestones.
+The standard rule catalog includes structural and completeness checks. Identity,
+reference, temporal, clinical, terminology and quality scoring checks are later milestones.
 
 ## Local development
 
@@ -145,9 +145,9 @@ const report = lint.analyze({
 ```
 
 `createHealthLint(additionalRules?)` registers the current standard catalog in
-stable order, then any supplied custom rules. The catalog is exported as
+stable order, then any supplied custom rules. The structural portion is exported as
 `HEALTHLINT_STRUCTURAL_RULES`; use `new HealthLint(HEALTHLINT_STRUCTURAL_RULES)`
-for the same structural-only baseline, or select individual rules explicitly.
+for a structural-only baseline, or select individual rules explicitly.
 The original `new HealthLint()` constructor still starts with no rules.
 
 | Built-in rule                   | Scope                                                           |
@@ -175,3 +175,48 @@ or proof that arbitrary generic objects are healthcare records.
 
 See the [structural rule specification](../../specs/algorithms/healthlint-structure.md)
 for exact field coverage, diagnostic ownership, ordering and limitations.
+
+## Built-in data completeness validation
+
+The standard factory registers the six structural rules, then the five rules
+in `HEALTHLINT_COMPLETENESS_RULES`, then any custom rules. The constructor still
+uses only explicitly supplied rules. Generic completeness is intentionally
+caller-configured rather than inferring a schema from field names.
+
+```typescript
+import { createHealthLint } from '@healthkitos/healthlint';
+
+const report = createHealthLint().analyze('id,value\nA,\nB,0\n', {
+  encoding: 'csv',
+  rules: {
+    'completeness.generic-fields': {
+      options: { requiredFields: ['id', 'value'] },
+    },
+  },
+});
+// report.valid === false
+// report.issues[0]?.path === '/0/value'
+```
+
+| Built-in rule                         | Scope                                                                                    |
+| ------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `completeness.generic-fields`         | Explicit required top-level field names; generic JSON, CSV, NDJSON and objects           |
+| `completeness.medmock-records`        | Recognized independent patients/entities, scenario members and wrapper markers           |
+| `completeness.medmock-clinical`       | Complete clinical records, nested patient data, clinical entities, results and histories |
+| `completeness.fhir-required-elements` | Selected required R4 elements, selected choices, nested resource positions               |
+| `completeness.fhir-bundle`            | Bundle type and request/response completeness                                            |
+
+All default to error severity and support existing rule configuration. Missing,
+null and whitespace-only required values are reported; zero and false are not
+missing. Empty clinical history arrays and explicitly nullable clinical fields
+remain permitted. Missing scenario collections and missing clinical patient
+objects are already reported by structural rules. FHIR checks do not require
+synthetic metadata, logical IDs, names or birth dates on arbitrary Patient
+resources. Valid primitive-extension representations are considered when
+checking presence, but extension conformance is not assessed.
+
+The rules check information presence, not general datatype, reference, value,
+chronology, profile or clinical correctness. Automatic format detection remains
+unchanged: use explicit `format` when damaged inputs lack identifying markers.
+No score is calculated. See the [completeness rule specification](../../specs/algorithms/healthlint-completeness.md)
+for exact coverage, null handling, conditional fields, configuration and limitations.
