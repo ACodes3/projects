@@ -118,6 +118,13 @@ function eachNode(
   check: (node: Located, emit: Emit) => void,
 ): HealthLintRule {
   return rule(id, description, format, (context, emit) => {
+    const mapping = context.input.medmockCsv;
+    if (format === 'medmock' && mapping) {
+      const field = mapping.collection === 'familyHistoryEntries' ? 'entries' : mapping.collection;
+      for (const record of context.input.records)
+        if (object(record.value)) check({ value: record.value, path: record.path, field }, emit);
+      return;
+    }
     for (const node of format === 'medmock'
       ? medNodes(context.input.root)
       : walk(context.input.root))
@@ -257,11 +264,43 @@ const medMeasurements = eachNode(
       emit(pointer(path, 'codeSystem'), 'Unexpected observation code system.');
   },
 );
+function checkMedmockAnalyte(
+  result: Obj,
+  resultPath: string,
+  emit: Emit,
+  panel?: { readonly analytes: readonly string[] },
+): void {
+  if (!supplied(result.code)) return;
+  const analyte = lookup(catalog.analytes, result.code);
+  if (!analyte || (panel && !(panel.analytes as readonly Value[]).includes(result.code as Value))) {
+    emit(pointer(resultPath, 'code'), 'Analyte is outside the modeled panel catalog.');
+    return;
+  }
+  if (supplied(result.display) && result.display !== analyte.display)
+    emit(pointer(resultPath, 'display'), 'Display disagrees with modeled analyte.');
+  if (supplied(result.unit) && result.unit !== analyte.unit)
+    emit(pointer(resultPath, 'unit'), 'Unit disagrees with modeled analyte.');
+  if (
+    object(result.reference) &&
+    supplied(result.reference.unit) &&
+    result.reference.unit !== analyte.unit
+  )
+    emit(
+      pointer(pointer(resultPath, 'reference'), 'unit'),
+      'Reference interval unit disagrees with modeled analyte.',
+    );
+}
 const medLab = eachNode(
   'terminology.medmock-laboratory',
   'Check modeled laboratory panels and analytes.',
   'medmock',
   ({ value, path, field }, emit) => {
+    // The result table does not carry its parent's panel code. Validate known analyte
+    // terminology but do not assume panel membership or manufacture a parent panel.
+    if (field === 'laboratoryResults') {
+      checkMedmockAnalyte(value, path, emit);
+      return;
+    }
     if (
       field !== 'laboratoryPanels' &&
       !(
@@ -277,29 +316,8 @@ const medLab = eachNode(
       emit(pointer(path, 'specimen'), 'Specimen disagrees with modeled panel.');
     if (!Array.isArray(value.results)) return;
     for (const [index, result] of value.results.entries()) {
-      if (!object(result) || !supplied(result.code)) continue;
-      const resultPath = pointer(pointer(path, 'results'), index);
-      const analyte = lookup(catalog.analytes, result.code);
-      if (
-        !analyte ||
-        (panel && !(panel.analytes as readonly Value[]).includes(result.code as Value))
-      ) {
-        emit(pointer(resultPath, 'code'), 'Analyte is outside the modeled panel catalog.');
-        continue;
-      }
-      if (supplied(result.display) && result.display !== analyte.display)
-        emit(pointer(resultPath, 'display'), 'Display disagrees with modeled analyte.');
-      if (supplied(result.unit) && result.unit !== analyte.unit)
-        emit(pointer(resultPath, 'unit'), 'Unit disagrees with modeled analyte.');
-      if (
-        object(result.reference) &&
-        supplied(result.reference.unit) &&
-        result.reference.unit !== analyte.unit
-      )
-        emit(
-          pointer(pointer(resultPath, 'reference'), 'unit'),
-          'Reference interval unit disagrees with modeled analyte.',
-        );
+      if (object(result))
+        checkMedmockAnalyte(result, pointer(pointer(path, 'results'), index), emit, panel);
     }
   },
 );

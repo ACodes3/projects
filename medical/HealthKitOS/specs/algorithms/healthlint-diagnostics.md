@@ -22,7 +22,11 @@ paths against a document. URI fragment pointers are not supported.
 Required fields: ruleId, severity, category, message and path. Message must
 contain a non-whitespace character. Optional recordIndex must be a nonnegative
 safe integer; optional recordId, resourceType and suggestion must be nonempty
-strings. Invalid values raise TypeError. The input is not modified. The returned
+strings. Phase 4.12.2 adds optional `csvLocation: { line, column? }`: line must
+be a positive safe integer and a supplied column must be a nonblank string. The
+location is copied; mapped CSV analysis supplies the physical starting row line
+and attributable original header while retaining normalized JSON Pointer paths.
+Invalid values raise TypeError. The input is not modified. The returned
 object contains only defined diagnostic fields, in fixed construction order.
 
 By default, expected and actual are omitted. An explicit boolean includeEvidence

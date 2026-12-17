@@ -233,6 +233,29 @@ const medmockDuplicates = rule(
   'medmock',
   (context, emit) => {
     const seen = new Map<string, string>();
+    const mapping = context.input.medmockCsv;
+    const composite =
+      mapping?.collection === 'physicalSnapshots'
+        ? ['physicalProfileId', 'date']
+        : mapping?.collection === 'laboratoryResults'
+          ? ['panelId', 'code']
+          : mapping?.collection === 'familyHistoryEntries'
+            ? ['familyHistoryId', 'entryNumber']
+            : mapping?.collection === 'timelineEvents'
+              ? ['timelineId', 'sequence']
+              : undefined;
+    if (composite) {
+      const [first, second] = composite;
+      if (first === undefined || second === undefined) return;
+      for (const record of context.input.records) {
+        if (!objectValue(record.value)) continue;
+        const parent = record.value[first],
+          component = record.value[second];
+        if (medmockId(parent) && genericKey(component))
+          unique(seen, JSON.stringify([parent, component]), pointer(record.path, second), emit);
+      }
+      return;
+    }
     walkMedmock(context, (object, path) => {
       const value = own(object, 'id');
       if (medmockId(value)) unique(seen, value, pointer(path, 'id'), emit);

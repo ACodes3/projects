@@ -55,6 +55,15 @@ export function createHealthLintIssue(
   ) {
     throw new TypeError('Invalid HealthLint record index.');
   }
+  if (
+    input.csvLocation !== undefined &&
+    (!input.csvLocation ||
+      !Number.isSafeInteger(input.csvLocation.line) ||
+      input.csvLocation.line < 1 ||
+      (input.csvLocation.column !== undefined && !nonempty(input.csvLocation.column)))
+  ) {
+    throw new TypeError('Invalid CSV diagnostic location.');
+  }
   for (const value of [input.recordId, input.resourceType, input.suggestion]) {
     if (value !== undefined && !nonempty(value)) {
       throw new TypeError('Invalid optional HealthLint diagnostic text.');
@@ -70,6 +79,14 @@ export function createHealthLintIssue(
     message: input.message,
     path: input.path,
     ...(input.recordIndex === undefined ? {} : { recordIndex: input.recordIndex }),
+    ...(input.csvLocation === undefined
+      ? {}
+      : {
+          csvLocation: {
+            line: input.csvLocation.line,
+            ...(input.csvLocation.column === undefined ? {} : { column: input.csvLocation.column }),
+          },
+        }),
     ...(input.recordId === undefined ? {} : { recordId: input.recordId }),
     ...(input.resourceType === undefined ? {} : { resourceType: input.resourceType }),
     ...(input.suggestion === undefined ? {} : { suggestion: input.suggestion }),

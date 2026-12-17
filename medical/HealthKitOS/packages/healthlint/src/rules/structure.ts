@@ -311,6 +311,11 @@ const medmockFields = rule(
   (input, emit) => {
     rootObjects(input, (object, path) => {
       scalarField(object, path, 'synthetic', 'boolean', emit);
+      if (input.medmockCsv) {
+        // Cell types and nested column shapes are enforced by the explicit adapter.
+        if (input.medmockCsv.collection === 'patients') patientFields(object, path, emit);
+        return;
+      }
       const shape = wrapper(object);
       if (shape === 'clinical-dataset') {
         visitArrayObjects(object, path, 'records', (record, recordPath) => {

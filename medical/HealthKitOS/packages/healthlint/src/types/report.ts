@@ -1,5 +1,6 @@
 import type { HealthLintCategory, HealthLintIssue, HealthLintIssueCounts } from './diagnostic.js';
 import type { HealthLintFormat } from './options.js';
+import type { HealthLintMedMockCsvOptions } from './input.js';
 
 export interface HealthLintSummary extends HealthLintIssueCounts {
   records: number;
@@ -26,6 +27,7 @@ export type HealthLintMetrics = Partial<Record<HealthLintCategory, HealthLintCat
 export interface HealthLintReport {
   version: string;
   format: HealthLintFormat;
+  medmockCsv?: Readonly<HealthLintMedMockCsvOptions>;
   valid: boolean;
   complete: boolean;
   score: number | null;

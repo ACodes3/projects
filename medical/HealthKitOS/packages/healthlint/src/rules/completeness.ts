@@ -1,4 +1,6 @@
 import { medmockAddress, medmockContact, scenarioCollections } from '../adapters/detect.js';
+import { csvColumnPath, csvColumnValue } from '../adapters/medmock-csv.js';
+import { medmockCsvColumns } from '../adapters/medmock-csv-schema.js';
 import { isJsonObject, pointer } from '../input/value.js';
 import type { HealthLintIssue, HealthLintSeverity } from '../types/diagnostic.js';
 import type {
@@ -251,12 +253,63 @@ function walkMedmock(
   });
 }
 
+// A mapped table contains only its exported fields, not every field of a complete
+// clinical record. Check its own schema and retain the conditional requirements
+// from the independent-record contracts without demanding missing tables.
+function mappedCsv(context: HealthLintContext, emit: Emit): void {
+  const mapping = context.input.medmockCsv;
+  if (!mapping) return;
+  const columns = medmockCsvColumns(mapping) ?? [];
+  for (const record of context.input.records) {
+    const value = record.value;
+    if (!objectValue(value)) continue;
+    for (const column of columns) {
+      if (column.presence !== 'required') continue;
+      const missing = absence(csvColumnValue(value, column));
+      if (missing !== undefined)
+        emit(csvColumnPath(column, record.path), 'present nonblank value', missing);
+    }
+    if (mapping.collection === 'patients') {
+      if (mapping.schema === 'scenario') {
+        visitObject(value, record.path, 'address', (address, location) =>
+          addressFields(address, location, emit),
+        );
+        visitObject(value, record.path, 'contact', (contact, location) =>
+          contactFields(contact, location, emit),
+        );
+      } else {
+        visitObject(value, record.path, 'address', (address, location) => {
+          if (Array.isArray(address.line) && address.line.length === 0)
+            emit(pointer(location, 'line'), 'nonempty address line array', 'empty array');
+        });
+      }
+    }
+    if (
+      (mapping.collection === 'conditions' || mapping.collection === 'allergies') &&
+      value.clinicalStatus === 'resolved'
+    )
+      fields(value, record.path, ['resolvedDate'], emit);
+    if (
+      (mapping.collection === 'encounters' &&
+        mapping.schema === 'scenario' &&
+        value.status === 'finished') ||
+      (mapping.collection === 'medications' &&
+        (value.status === 'completed' || value.status === 'stopped'))
+    )
+      fields(value, record.path, ['endDate'], emit);
+  }
+}
+
 const medmock = rule(
   'completeness.medmock-records',
   'Check required MedMock patient, scenario and independent record information.',
   ['medmock'],
   'error',
   (context, emit) => {
+    if (context.input.medmockCsv) {
+      mappedCsv(context, emit);
+      return;
+    }
     walkMedmock(
       context,
       (object, path) => {
@@ -490,7 +543,8 @@ const clinical = rule(
   'Check required fields in complete MedMock clinical records and their nested models.',
   ['medmock'],
   'error',
-  (context, emit) =>
+  (context, emit) => {
+    if (context.input.medmockCsv) return;
     roots(context, (object, path) => {
       if (Object.hasOwn(object, 'records'))
         visitArray(object, path, 'records', (value, location) =>
@@ -498,7 +552,8 @@ const clinical = rule(
         );
       else if (!Object.hasOwn(object, 'patients') && isClinical(object))
         clinicalRecord(object, path, emit);
-    }),
+    });
+  },
 );
 
 // Selected R4 elements only, not a profile validator. Primitive extensions can

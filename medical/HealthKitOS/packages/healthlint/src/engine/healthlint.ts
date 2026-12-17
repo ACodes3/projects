@@ -5,6 +5,7 @@ import {
   isHealthLintRuleId,
   isHealthLintSeverity,
 } from '../diagnostics/issue.js';
+import { medmockCsvLocation } from '../adapters/medmock-csv.js';
 import { prepareHealthLintInput } from '../input/prepare.js';
 import { snapshot } from '../input/value.js';
 import type { HealthLintIssue } from '../types/diagnostic.js';
@@ -106,8 +107,10 @@ export class HealthLint {
             { ...issue, severity: override?.severity ?? rule.severity },
             context,
           );
+          const csvLocation = medmockCsvLocation(input, finding.path);
           pending.push({
             ...finding,
+            ...(csvLocation ? { csvLocation } : {}),
             ...(finding.actual === undefined ? {} : { actual: snapshot(finding.actual, 128) }),
             ...(finding.expected === undefined
               ? {}
@@ -132,6 +135,7 @@ export class HealthLint {
     return {
       version: HEALTHLINT_VERSION,
       format: input.format,
+      ...(input.medmockCsv ? { medmockCsv: input.medmockCsv } : {}),
       complete,
       valid: complete && counts.errors === 0,
       score: null,

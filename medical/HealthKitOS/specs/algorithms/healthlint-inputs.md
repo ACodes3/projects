@@ -1,6 +1,6 @@
 # HealthLint input preparation
 
-Contract version: 1.0.0. Implemented in Phase 4.3.
+Contract version: 1.0.0. Implemented in Phase 4.3; standalone detection extended in Phase 4.12.1 and explicit MedMock CSV mapping added in Phase 4.12.2.
 
 ## Purpose and boundaries
 
@@ -10,19 +10,20 @@ external services or calculate a score. Input is a string containing JSON, CSV o
 or a JSON-compatible record object or array. File reading is the caller's responsibility.
 
 The result has `format`, `encoding`, `shape`, `root` and `records`. `root` is the
-entire parsed value, including original wrapper metadata; `records` is an ordered view
+entire parsed value, including original wrapper metadata (or explicitly mapped CSV rows); `records` is an ordered view
 with `value`, RFC 6901 JSON Pointer `path`, optional one-based source `line`, and
 optional `collection`. Paths for text refer to the parsed data, not text offsets.
 Both root and records are frozen, detached from original in-memory inputs.
 
 ## Options
 
-| Option         | Default  | Contract                                   |
-| -------------- | -------- | ------------------------------------------ |
-| `format`       | `auto`   | `auto`, `generic`, `medmock`, `fhir-r4`    |
-| `encoding`     | inferred | `json`, `csv`, `ndjson`; string input only |
-| `csvDelimiter` | comma    | comma, semicolon or tab                    |
-| `maxDepth`     | 128      | integer 1 through 256; root depth is zero  |
+| Option         | Default  | Contract                                                        |
+| -------------- | -------- | --------------------------------------------------------------- |
+| `format`       | `auto`   | `auto`, `generic`, `medmock`, `fhir-r4`                         |
+| `encoding`     | inferred | `json`, `csv`, `ndjson`; string input only                      |
+| `csvDelimiter` | comma    | comma, semicolon or tab                                         |
+| `maxDepth`     | 128      | integer 1 through 256; root depth is zero                       |
+| `medmockCsv`   | absent   | explicit schema, collection and optional spreadsheetSafe policy |
 
 ## Encoding selection and parsing
 
@@ -43,15 +44,109 @@ preserved. Use string identifiers for large integers. NDJSON requires one object
 nonblank physical line; CRLF and LF are accepted, blank lines skipped. A single object
 in automatic mode is JSON. Explicit empty NDJSON represents an empty array.
 
-CSV has a mandatory first-row header with unique, nonblank names. Column names and cell
-strings are not trimmed or converted. Quoted cells may include separators, doubled
+CSV has a mandatory first-row header with unique, nonblank names. Generic CSV column
+names and cell strings are not trimmed or converted. Quoted cells may include separators, doubled
 quotes and multiline content. CRLF, LF and CR row endings are supported. Each data
 row must have the header width. Blank data rows are not silently skipped. Trailing
 line terminators do not add records. Header-only input yields an empty array.
-CSV never automatically infers healthcare meaning from header names; specialized format
-selection for CSV is rejected. Caller-provided semantic transformation to objects is
-required before specialized analysis. CSV header metadata is not separately returned;
-empty header-only datasets therefore have no retained column schema.
+CSV never automatically infers healthcare meaning from header names. Without
+`medmockCsv`, specialized format selection for CSV is rejected; generic header-only
+datasets remain empty arrays without retained column schema. The parser retains
+header and physical row lines internally for the explicit MedMock mapping adapter.
+
+## Explicit MedMock CSV semantic mapping (Phase 4.12.2)
+
+`medmockCsv: { schema: 'scenario' | 'clinical', collection, spreadsheetSafe? }`
+selects an immutable known export schema. It requires string input; `encoding` may
+be omitted or `csv`, and `format` omitted, `auto` or `medmock`. Mapping forces CSV
+parsing even for header-only text, then resolves the semantic format to MedMock
+independently of automatic record markers. Inconsistent options or unknown schema
+or collection raise `INVALID_OPTIONS`. Existing explicit `format: 'medmock'` with
+CSV but without the mapping option still raises `FORMAT_MISMATCH`.
+
+| Export schema | Supported collection keys                                                                                                                                                                                                                                                 |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| scenario      | patients, encounters, conditions, allergies, medications, observations                                                                                                                                                                                                    |
+| clinical      | patients, physicalProfiles, physicalSnapshots, encounters, conditions, allergies, medications, observations, laboratoryPanels, laboratoryResults, procedures, immunizations, familyHistory, familyHistoryEntries, socialHistory, clinicalNotes, timelines, timelineEvents |
+
+The schema is a dependency-independent snapshot of the two MedMock CSV exporters.
+For each selected table the header must contain the exact set of exported columns;
+order may differ. Missing, unknown and duplicate columns are rejected before row
+mapping, including on an empty table. Existing quoting and delimiter rules apply.
+No external terminology/data service or package dependency is introduced.
+
+### Cell conversion and projection
+
+- Text, identifiers, codes, dates and postal codes are not trimmed or numerically
+  coerced. Generic CSV is unaffected.
+- Numeric cells use the JSON decimal/exponent grammar and finite JavaScript number
+  semantics; reject nonnumeric strings, whitespace, hexadecimal, leading-zero
+  numeric forms, overflow and nonzero underflow to zero. Numeric source spelling
+  and arbitrary precision are not retained.
+- Boolean cells accept exactly `true` and `false`.
+- Scenario patient address/contact cells require JSON objects. Clinical list cells
+  (address lines, reasons, symptoms, references, reactions and complications) are
+  JSON arrays of strings. The existing duplicate-key JSON parser and JSON snapshot
+  validation apply; nonfinite or incompatible container values are rejected.
+- Empty optional cells are omitted. Empty nullable clinical medication duration/
+  review date and social-history start/stop date cells become null. Empty required
+  cells are absent, allowing the completeness rule to identify them; they never
+  become numeric zero or boolean false. The exporter cannot distinguish every
+  possible empty-string/null/undefined original value, so this is a projection
+  contract rather than a universal lossless CSV decoder.
+- Clinical patient columns reconstruct address/contact points, and record-level
+  `ruleVersion`, `profile` and `recordSynthetic` are retained in `recordMetadata`
+  (`ruleVersion`, `profile`, `synthetic`). Physical profile columns reconstruct
+  `baseline`; medication dose columns reconstruct `dose`; laboratory reference
+  columns reconstruct `reference`. Split tables keep their exported linking keys
+  and sequence/entry numbers. No unsupplied child collection is synthesized.
+- With `spreadsheetSafe` absent or false, text cell content is preserved verbatim.
+  With `spreadsheetSafe: true`, remove a single leading apostrophe only when followed
+  by a string prefix protected by the MedMock exporter (formula-like prefix or
+  tab/newline prefix). This is an explicit reversible convention for known exported
+  data, not a guarantee of distinguishing literal leading apostrophes. Never
+  evaluate formula-like text. JSON and numeric cells are not unescaped this way.
+
+Wrong cell types raise `INVALID_CSV` with the original column pointer `/i/header`
+(RFC 6901 escaped) and physical starting line of the row. No raw cell value is
+included. Final snapshot applies the configured maxDepth and freezes all rows.
+Header/schema failures use root path and line 1. The original source is not modified.
+
+### Record view and diagnostic locations
+
+The prepared input has shape `array`, format `medmock`, encoding `csv`, frozen
+`medmockCsv` metadata and an ordered row view with `collection`, `path` (`/i`) and
+physical starting `line`. The engine preserves normalized JSON Pointer paths and
+prepared `recordIndex`; mapped findings include `csvLocation: { line, column? }`
+when their path identifies a row. A nested path such as `/0/dose/amount` maps back
+to the original `doseAmount` column; `/0/address/line/0` on a scenario patient
+maps to `address`. For a path spanning multiple columns or addressing the whole
+row, return its line without guessing a column. Reports retain `medmockCsv`
+metadata to distinguish a projected CSV analysis from complete record analysis.
+
+### Validation scope
+
+Reuse the 46-rule catalog. Structural mapping validates typed cells, and existing
+patient structure checks apply to nested JSON. `completeness.medmock-records`
+checks the declared required column values and existing conditional dates, including
+when code/identifier markers are damaged. Do not require absent tables or fields
+not exported. Identity checks reuse entity IDs and detect duplicate composite keys
+in split tables: (physicalProfileId,date), (panelId,code),
+(familyHistoryId,entryNumber), (timelineId,sequence). Temporal checks use available
+local date/timestamp fields. Clinical checks reuse local age, BMI, dosage, laboratory
+interval and smoking consistency, plus same-table vital measurement groups where
+all required operands exist. Terminology checks use declared collection context,
+including independent laboratory analyte and family-history entry terminology.
+Rule disabling, severity overrides, optional evidence and deterministic execution
+are unchanged; CSV source coordinates are not treated as sensitive evidence.
+
+A single table is not a closed graph. Missing related tables are not fabricated
+and cross-table references/ownership, complete history/encounter bounds,
+physical-snapshot links, parent panel membership and panel-derived laboratory
+calculations are not certified by a single-table report. Complete clinical or
+scenario object/JSON input remains the supported graph-validation path.
+`complete` continues to mean successful rule execution, not full clinical coverage.
+The original generic CSV parser and all other input formats remain unchanged.
 
 ## Object snapshot
 
@@ -82,7 +177,8 @@ criticality/onsetDate, medication status/authoredDate and observation effectiveD
 These markers are heuristics, not proof of provenance. If identifying markers are
 removed, automatic classification may remain generic; explicit format is available.
 Address and contact records reuse existing nested structure and completeness checks.
-CSV behaviour remains unchanged.
+Phase 4.12.1 left generic CSV behaviour unchanged; the explicit Phase 4.12.2 adapter
+described above is independent of these automatic classification heuristics.
 Otherwise use generic format. For an array classify each element; require all markers
 agree, with empty arrays generic. Mixed markers are rejected rather than guessed. An
 explicit semantic format overrides these heuristics for object, JSON and NDJSON data,
@@ -112,18 +208,18 @@ individual clinical events.
 cell values or source snippets in messages. Paths may themselves reveal field names;
 this is not anonymization.
 
-| Code               | Condition                                                |
-| ------------------ | -------------------------------------------------------- |
-| `INVALID_OPTIONS`  | Unsupported configuration or encoding on non-text input  |
-| `INVALID_JSON`     | Malformed JSON or duplicate keys                         |
-| `INVALID_NDJSON`   | Malformed or non-object line, or duplicate keys          |
-| `INVALID_CSV`      | Missing/duplicate header, invalid quotation or row width |
-| `INVALID_VALUE`    | Unsupported object value or nonfinite number             |
-| `INVALID_ROOT`     | Root is not an object or array                           |
-| `UNKNOWN_ENCODING` | Text cannot be classified by the supported heuristic     |
-| `AMBIGUOUS_FORMAT` | Mixed automatic record formats                           |
-| `FORMAT_MISMATCH`  | Specialized semantic format requested for CSV            |
-| `DEPTH_LIMIT`      | Snapshot nesting exceeds configured limit                |
+| Code               | Condition                                                                         |
+| ------------------ | --------------------------------------------------------------------------------- |
+| `INVALID_OPTIONS`  | Unsupported configuration or encoding on non-text input                           |
+| `INVALID_JSON`     | Malformed JSON or duplicate keys                                                  |
+| `INVALID_NDJSON`   | Malformed or non-object line, or duplicate keys                                   |
+| `INVALID_CSV`      | Missing/duplicate/wrong mapped header, invalid quotation, row width or typed cell |
+| `INVALID_VALUE`    | Unsupported object value or nonfinite number                                      |
+| `INVALID_ROOT`     | Root is not an object or array                                                    |
+| `UNKNOWN_ENCODING` | Text cannot be classified by the supported heuristic                              |
+| `AMBIGUOUS_FORMAT` | Mixed automatic record formats                                                    |
+| `FORMAT_MISMATCH`  | Specialized semantic format requested for CSV without explicit mapping            |
+| `DEPTH_LIMIT`      | Snapshot nesting exceeds configured limit                                         |
 
 Errors abort input preparation; no partial successful result is returned. The next
 rule-engine phase can translate input errors into incomplete analysis reports.

@@ -4,6 +4,7 @@ import type {
   HealthLintJsonObject as Obj,
   HealthLintJsonValue as Value,
   HealthLintResolvedFormat,
+  HealthLintPreparedInput,
 } from '../types/input.js';
 import type { HealthLintContext, HealthLintRule } from '../types/rule.js';
 
@@ -98,6 +99,7 @@ function rule(
   description: string,
   format: HealthLintResolvedFormat,
   evaluate: (node: Located, emit: Emit) => void,
+  evaluateCsv?: (input: HealthLintPreparedInput, emit: Emit) => void,
 ): HealthLintRule {
   return Object.freeze({
     id,
@@ -126,10 +128,28 @@ function rule(
             : {}),
         });
       };
-      for (const node of format === 'medmock'
-        ? medNodes(context.input.root)
-        : fhirNodes(context.input.root))
-        evaluate(node, emit);
+      const mapping = context.input.medmockCsv;
+      if (format === 'medmock' && mapping) {
+        for (const record of context.input.records) {
+          if (!object(record.value)) continue;
+          const node: Located = { value: record.value, path: record.path };
+          evaluate(
+            mapping.schema === 'clinical' && mapping.collection === 'patients'
+              ? { ...node, clinicalPatient: true }
+              : node,
+            emit,
+          );
+          if (mapping.collection === 'physicalProfiles') {
+            const baseline = child(node, 'baseline');
+            if (baseline) evaluate(baseline, emit);
+          }
+        }
+        evaluateCsv?.(context.input, emit);
+      } else
+        for (const node of format === 'medmock'
+          ? medNodes(context.input.root)
+          : fhirNodes(context.input.root))
+          evaluate(node, emit);
       return issues;
     },
   });
@@ -212,86 +232,101 @@ const physical = rule(
           );
       }
     }
-    const sets = new Map<string, Located[]>();
-    for (const observation of children(node, 'observations')) {
-      const item = observation.value;
-      if (
-        !nonblank(item.measurementSetId) ||
-        !nonblank(item.patientId) ||
-        !nonblank(item.encounterId) ||
-        !nonblank(item.measuredAt)
-      )
-        continue;
-      const groupKey = JSON.stringify([
-        item.patientId,
-        item.encounterId,
-        item.measurementSetId,
-        item.measuredAt,
-      ]);
-      const group = sets.get(groupKey) ?? [];
-      group.push(observation);
-      sets.set(groupKey, group);
-    }
-    for (const group of sets.values()) {
-      const a = uniqueMeasurement(group, 'HK-OBS-002', 'mmHg');
-      const b = uniqueMeasurement(group, 'HK-OBS-003', 'mmHg');
-      if (
-        a &&
-        b &&
-        positive(a.value.value) &&
-        positive(b.value.value) &&
-        a.value.value <= b.value.value
-      )
-        emit(pointer(a.path, 'value'), 'Modeled systolic pressure must exceed diastolic pressure.');
-      const weight = uniqueMeasurement(group, 'HK-OBS-007', 'kg');
-      const height = uniqueMeasurement(group, 'HK-OBS-008', 'cm');
-      const bmiObservation = uniqueMeasurement(group, 'HK-CVIT-001', 'kg/m²');
-      const first = group[0];
-      const snapshot =
-        first &&
-        profile &&
-        nonblank(profile.value.patientId) &&
-        first.value.patientId === profile.value.patientId
-          ? uniqueDate(snapshots, first.value.effectiveDate)
-          : undefined;
-      if (
-        snapshot &&
-        first &&
-        group.every((item) => item.value.effectiveDate === first.value.effectiveDate)
-      ) {
-        for (const [measurement, field] of [
-          [weight, 'weightKg'],
-          [height, 'heightCm'],
-          [bmiObservation, 'bmi'],
-        ] as const) {
-          if (
-            measurement &&
-            positive(measurement.value.value) &&
-            positive(snapshot.value[field]) &&
-            measurement.value.value !== snapshot.value[field]
-          )
-            emit(
-              pointer(measurement.path, 'value'),
-              'Vital measurement disagrees with the matching physical snapshot.',
-            );
-        }
-      } else if (
-        weight &&
-        height &&
-        bmiObservation &&
-        positive(weight.value.value) &&
-        positive(height.value.value) &&
-        positive(bmiObservation.value.value) &&
-        bmiObservation.value.value !== round(weight.value.value / (height.value.value / 100) ** 2)
-      ) {
-        emit(
-          pointer(bmiObservation.path, 'value'),
-          'Vital BMI disagrees with the matching height and weight measurements.',
-        );
-      }
-    }
+    checkVitalRelationships(children(node, 'observations'), emit, profile, snapshots);
+  },
+  (input, emit) => {
+    if (input.medmockCsv?.collection !== 'observations') return;
+    const observations = input.records.flatMap((record) =>
+      object(record.value) ? [{ value: record.value, path: record.path }] : [],
+    );
+    checkVitalRelationships(observations, emit);
   },
 );
+function checkVitalRelationships(
+  observations: readonly Located[],
+  emit: Emit,
+  profile?: Located,
+  snapshots: readonly Located[] = [],
+): void {
+  const sets = new Map<string, Located[]>();
+  for (const observation of observations) {
+    const item = observation.value;
+    if (
+      !nonblank(item.measurementSetId) ||
+      !nonblank(item.patientId) ||
+      !nonblank(item.encounterId) ||
+      !nonblank(item.measuredAt)
+    )
+      continue;
+    const groupKey = JSON.stringify([
+      item.patientId,
+      item.encounterId,
+      item.measurementSetId,
+      item.measuredAt,
+    ]);
+    const group = sets.get(groupKey) ?? [];
+    group.push(observation);
+    sets.set(groupKey, group);
+  }
+  for (const group of sets.values()) {
+    const a = uniqueMeasurement(group, 'HK-OBS-002', 'mmHg');
+    const b = uniqueMeasurement(group, 'HK-OBS-003', 'mmHg');
+    if (
+      a &&
+      b &&
+      positive(a.value.value) &&
+      positive(b.value.value) &&
+      a.value.value <= b.value.value
+    )
+      emit(pointer(a.path, 'value'), 'Modeled systolic pressure must exceed diastolic pressure.');
+    const weight = uniqueMeasurement(group, 'HK-OBS-007', 'kg');
+    const height = uniqueMeasurement(group, 'HK-OBS-008', 'cm');
+    const bmiObservation = uniqueMeasurement(group, 'HK-CVIT-001', 'kg/m²');
+    const first = group[0];
+    const snapshot =
+      first &&
+      profile &&
+      nonblank(profile.value.patientId) &&
+      first.value.patientId === profile.value.patientId
+        ? uniqueDate(snapshots, first.value.effectiveDate)
+        : undefined;
+    if (
+      snapshot &&
+      first &&
+      group.every((item) => item.value.effectiveDate === first.value.effectiveDate)
+    ) {
+      for (const [measurement, field] of [
+        [weight, 'weightKg'],
+        [height, 'heightCm'],
+        [bmiObservation, 'bmi'],
+      ] as const) {
+        if (
+          measurement &&
+          positive(measurement.value.value) &&
+          positive(snapshot.value[field]) &&
+          measurement.value.value !== snapshot.value[field]
+        )
+          emit(
+            pointer(measurement.path, 'value'),
+            'Vital measurement disagrees with the matching physical snapshot.',
+          );
+      }
+    } else if (
+      weight &&
+      height &&
+      bmiObservation &&
+      positive(weight.value.value) &&
+      positive(height.value.value) &&
+      positive(bmiObservation.value.value) &&
+      bmiObservation.value.value !== round(weight.value.value / (height.value.value / 100) ** 2)
+    ) {
+      emit(
+        pointer(bmiObservation.path, 'value'),
+        'Vital BMI disagrees with the matching height and weight measurements.',
+      );
+    }
+  }
+}
 function checkLaboratoryCorrelation(node: Located, emit: Emit): void {
   const results = children(node, 'results');
   // These are the MedMock generation equations, not universal laboratory equations.

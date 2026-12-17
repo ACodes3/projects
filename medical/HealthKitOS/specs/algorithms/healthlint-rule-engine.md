@@ -47,7 +47,10 @@ HealthLintInputError. The engine does not infer a reference date.
    syntax, not required to resolve because a missing field may be the target.
 5. Omit evidence unless enabled, then snapshot JSON-compatible evidence with the
    input snapshot depth limit of 128. Preserve finding order, without sorting
-   or deduplicating. Findings are committed only after the entire result passes.
+   or deduplicating. For explicit MedMock CSV mapping (Phase 4.12.2), enrich row
+   findings with physical starting line and attributable source column in
+   `csvLocation`, independently of the evidence option. Findings are committed
+   only after the entire result passes.
 6. On exception or invalid result, discard that rule's findings, record `failed`
    with `rule-evaluation-failed`, and continue. Non-array and Promise results are
    unsupported. Exception messages and stack traces are not copied into reports.
@@ -69,7 +72,10 @@ record was checked; responsibility for meaningful checks lies with the rule.
 Skipped rules do not make an otherwise complete report incomplete. Warnings and
 information do not invalidate a complete report. `score` is null and `metrics`
 is empty regardless of the scoring option until the scoring phase. Report
-objects may be edited by callers; later analyses do not reuse them.
+objects may be edited by callers; later analyses do not reuse them. Mapped MedMock
+CSV reports additionally identify the selected `medmockCsv` schema/collection. A
+successful single-table report does not claim that absent related tables or a
+complete clinical graph have been validated.
 
 ## Boundaries
 

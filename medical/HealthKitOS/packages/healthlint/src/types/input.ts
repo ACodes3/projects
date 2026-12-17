@@ -7,11 +7,37 @@ export type HealthLintJsonValue =
 export interface HealthLintJsonObject {
   readonly [key: string]: HealthLintJsonValue;
 }
+export type HealthLintMedMockCsvCollection =
+  | 'patients'
+  | 'encounters'
+  | 'conditions'
+  | 'allergies'
+  | 'medications'
+  | 'observations'
+  | 'physicalProfiles'
+  | 'physicalSnapshots'
+  | 'laboratoryPanels'
+  | 'laboratoryResults'
+  | 'procedures'
+  | 'immunizations'
+  | 'familyHistory'
+  | 'familyHistoryEntries'
+  | 'socialHistory'
+  | 'clinicalNotes'
+  | 'timelines'
+  | 'timelineEvents';
+export interface HealthLintMedMockCsvOptions {
+  readonly schema: 'scenario' | 'clinical';
+  readonly collection: HealthLintMedMockCsvCollection;
+  /** Reverse the MedMock spreadsheet-safe text escape only when explicitly requested. */
+  readonly spreadsheetSafe?: boolean;
+}
 export interface HealthLintInputOptions {
   format?: HealthLintFormat;
   encoding?: HealthLintEncoding;
   csvDelimiter?: ',' | ';' | '\t';
   maxDepth?: number;
+  medmockCsv?: HealthLintMedMockCsvOptions;
 }
 export interface HealthLintInputRecord {
   readonly value: HealthLintJsonValue;
@@ -23,6 +49,7 @@ export interface HealthLintPreparedInput {
   readonly format: HealthLintResolvedFormat;
   readonly encoding: HealthLintEncoding | 'object';
   readonly shape: HealthLintInputShape;
+  readonly medmockCsv?: Readonly<HealthLintMedMockCsvOptions>;
   readonly root: HealthLintJsonObject | readonly HealthLintJsonValue[];
   readonly records: readonly HealthLintInputRecord[];
 }

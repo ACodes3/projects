@@ -3,6 +3,7 @@ import { HealthLintInputError } from './error.js';
 export interface ParsedText {
   value: unknown;
   lines?: number[];
+  headers?: string[];
 }
 
 function parseJsonValue(
@@ -146,5 +147,5 @@ export function parseCsv(text: string, delimiter: string): ParsedText {
     value.push(Object.fromEntries(entries));
     lines.push(row.line);
   }
-  return { value, lines };
+  return { value, lines, headers: header.fields };
 }

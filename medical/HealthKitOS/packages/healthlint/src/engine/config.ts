@@ -39,6 +39,7 @@ export function resolveConfig(options: Readonly<HealthLintOptions>, ids: Readonl
     'includeEvidence',
     'calculateScore',
     'csvDelimiter',
+    'medmockCsv',
     'maxDepth',
   ]);
   for (const key of ['includeEvidence', 'calculateScore']) {

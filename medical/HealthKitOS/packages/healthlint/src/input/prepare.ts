@@ -8,6 +8,7 @@ import type {
   HealthLintPreparedInput,
 } from '../types/input.js';
 import { detectFormat, medmockShape, scenarioCollections } from '../adapters/detect.js';
+import { mapMedmockCsv, resolveMedmockCsvOptions } from '../adapters/medmock-csv.js';
 import { HealthLintInputError } from './error.js';
 import { parseCsv, parseJson, parseNdjson } from './text.js';
 import { isJsonObject, pointer, snapshot } from './value.js';
@@ -15,10 +16,11 @@ import { isJsonObject, pointer, snapshot } from './value.js';
 function parseText(
   text: string,
   options: HealthLintInputOptions,
-): { value: unknown; encoding: HealthLintEncoding; lines?: number[] } {
+): { value: unknown; encoding: HealthLintEncoding; lines?: number[]; headers?: string[] } {
   const clean = text.startsWith('\ufeff') ? text.slice(1) : text;
   const delimiter = options.csvDelimiter ?? ',';
-  if (options.encoding === 'csv') return { ...parseCsv(clean, delimiter), encoding: 'csv' };
+  if (options.encoding === 'csv' || options.medmockCsv !== undefined)
+    return { ...parseCsv(clean, delimiter), encoding: 'csv' };
   if (options.encoding === 'ndjson') return { ...parseNdjson(clean), encoding: 'ndjson' };
   if (options.encoding === 'json') return { ...parseJson(clean), encoding: 'json' };
   try {
@@ -57,22 +59,45 @@ export function prepareHealthLintInput(
   if (typeof input !== 'string' && options.encoding !== undefined) {
     throw new HealthLintInputError('INVALID_OPTIONS', 'Text encoding requires string input.');
   }
+  const medmockCsv = resolveMedmockCsvOptions(options.medmockCsv);
+  if (
+    medmockCsv &&
+    (typeof input !== 'string' ||
+      (options.encoding !== undefined && options.encoding !== 'csv') ||
+      (options.format !== undefined && options.format !== 'auto' && options.format !== 'medmock'))
+  ) {
+    throw new HealthLintInputError(
+      'INVALID_OPTIONS',
+      'MedMock CSV mapping requires CSV text and MedMock analysis.',
+    );
+  }
   const parsed =
     typeof input === 'string'
       ? parseText(input, options)
       : { value: input, encoding: 'object' as const };
-  const root = snapshot(parsed.value, maxDepth);
+  const root = snapshot(
+    medmockCsv
+      ? mapMedmockCsv(
+          parsed.value,
+          'headers' in parsed ? (parsed.headers ?? []) : [],
+          'lines' in parsed ? (parsed.lines ?? []) : [],
+          medmockCsv,
+        )
+      : parsed.value,
+    maxDepth,
+  );
   if (!isJsonObject(root) && !Array.isArray(root)) {
     throw new HealthLintInputError('INVALID_ROOT', 'Expected a record object or array.');
   }
   const data = root as HealthLintJsonObject | readonly HealthLintJsonValue[];
-  const format =
-    options.format === undefined || options.format === 'auto'
+  const format = medmockCsv
+    ? 'medmock'
+    : options.format === undefined || options.format === 'auto'
       ? parsed.encoding === 'csv'
         ? 'generic'
         : detectFormat(data)
       : options.format;
-  if (parsed.encoding === 'csv' && format !== 'generic') {
+  if (parsed.encoding === 'csv' && format !== 'generic' && !medmockCsv) {
     throw new HealthLintInputError(
       'FORMAT_MISMATCH',
       'CSV requires generic analysis until explicit semantic mapping is supplied.',
@@ -94,7 +119,7 @@ export function prepareHealthLintInput(
     shape = 'array';
     const lines = 'lines' in parsed ? parsed.lines : undefined;
     for (const [index, value] of (data as readonly HealthLintJsonValue[]).entries())
-      add(value, pointer('', index), lines?.[index]);
+      add(value, pointer('', index), lines?.[index], medmockCsv?.collection);
   } else {
     const object = data as HealthLintJsonObject;
     if (format === 'fhir-r4' && object.resourceType === 'Bundle') {
@@ -134,6 +159,7 @@ export function prepareHealthLintInput(
     format,
     encoding: parsed.encoding,
     shape,
+    ...(medmockCsv ? { medmockCsv } : {}),
     root: data,
     records: Object.freeze(records),
   });

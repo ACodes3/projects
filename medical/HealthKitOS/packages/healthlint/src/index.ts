@@ -3,6 +3,7 @@ export { HEALTHLINT_VERSION, HEALTHLINT_DIAGNOSTIC_VERSION } from './version.js'
 export { HEALTHLINT_CATEGORIES, HEALTHLINT_SEVERITIES } from './types/diagnostic.js';
 export type {
   HealthLintCategory,
+  HealthLintCsvLocation,
   HealthLintDiagnosticOptions,
   HealthLintIssue,
   HealthLintIssueCounts,
@@ -34,6 +35,8 @@ export { prepareHealthLintInput } from './input/prepare.js';
 export type {
   HealthLintInputErrorCode,
   HealthLintInputOptions,
+  HealthLintMedMockCsvCollection,
+  HealthLintMedMockCsvOptions,
   HealthLintInputRecord,
   HealthLintInputShape,
   HealthLintJsonObject,

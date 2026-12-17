@@ -13,6 +13,12 @@ export const HEALTHLINT_CATEGORIES = Object.freeze([
 ] as const);
 export type HealthLintCategory = (typeof HEALTHLINT_CATEGORIES)[number];
 
+/** Physical starting line of the CSV row and, when attributable, its original header. */
+export interface HealthLintCsvLocation {
+  readonly line: number;
+  readonly column?: string;
+}
+
 export interface HealthLintIssue {
   ruleId: string;
   severity: HealthLintSeverity;
@@ -20,6 +26,7 @@ export interface HealthLintIssue {
   message: string;
   path: string;
   recordIndex?: number;
+  csvLocation?: HealthLintCsvLocation;
   recordId?: string;
   resourceType?: string;
   expected?: unknown;

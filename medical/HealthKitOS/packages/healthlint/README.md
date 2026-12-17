@@ -5,7 +5,7 @@ Offline healthcare data quality utilities. Private workspace package, version 0.
 HealthLint provides diagnostic construction, input preparation for JSON, CSV,
 NDJSON and in-memory records, and configurable synchronous rule execution.
 The standard rule catalog includes structural, completeness, identity, reference,
-temporal and selected clinical consistency checks. Terminology and quality scoring checks are later milestones.
+temporal, selected clinical consistency, and terminology/measurement checks. Quality scoring is a later milestone.
 
 ## Local development
 
@@ -65,16 +65,66 @@ Bundles, MedMock patients, standalone addresses, contacts, encounters, condition
 allergies, medications, observations, clinical records, clinical datasets and scenarios by
 structural markers, without claiming their clinical validity. Explicit format
 selection overrides automatic classification for object/JSON/NDJSON inputs.
-CSV uses generic analysis only; it retains cell strings, including leading zeroes.
-Semantic mapping must be supplied by a caller before specialized analysis.
+CSV uses generic string-only analysis by default, including preservation of leading
+zeroes. Explicit MedMock CSV mapping is available for the existing export schemas
+(see below); healthcare semantics are never inferred from CSV headers.
 
 Options: `format` (`auto`, `generic`, `medmock`, `fhir-r4`), `encoding` (`json`,
-`csv`, `ndjson`), `csvDelimiter` (comma, semicolon or tab) and `maxDepth`
+`csv`, `ndjson`), `csvDelimiter` (comma, semicolon or tab), `medmockCsv` (optional
+explicit MedMock table mapping) and `maxDepth`
 (default 128, allowed 1–256). A `HealthLintInputError` reports a stable code,
 JSON Pointer path and optional physical line number without echoing input values.
 JSON numbers use JavaScript number semantics; this is not a byte-preserving parser.
 
 See the [input specification](../../specs/algorithms/healthlint-inputs.md).
+
+### Typed MedMock CSV tables
+
+```typescript
+import { createHealthLint, prepareHealthLintInput } from '@healthkitos/healthlint';
+
+// observationsCsv is the observations table returned by MedMock exportCSV().
+const options = {
+  encoding: 'csv',
+  medmockCsv: { schema: 'scenario', collection: 'observations' },
+} as const;
+const prepared = prepareHealthLintInput(observationsCsv, options);
+const report = createHealthLint().analyze(observationsCsv, options);
+// prepared.format === 'medmock'; prepared.records[0]?.collection === 'observations'
+// A finding for an invalid first-row unit has path '/0/unit', recordIndex 0,
+// and csvLocation: { line: 2, column: 'unit' }.
+```
+
+Select `schema: 'scenario'` for the six tables of `exportCSV`, or `schema: 'clinical'`
+for the eighteen tables of `exportClinicalPatientCSV`. `collection` is the exact
+export object key. Set `csvDelimiter` for semicolon or tab exports. Mapping implies
+CSV input and MedMock analysis; explicit conflicting format/encoding options are
+rejected. The header must contain exactly the chosen export schema's columns
+(in any order). Header-only tables are supported.
+
+Numeric, boolean, JSON-object and string-array cells are decoded only according to
+the declared schema. Empty optional cells are omitted, declared nullable clinical
+cells become null, and missing required cells are reported by completeness rules.
+Flattened clinical patient address/contact, medication dose, physical baseline and
+laboratory reference columns become nested objects. Clinical patient-level export
+metadata is retained in `recordMetadata`. IDs, codes, postal codes and text remain
+strings. Invalid typed cells abort preparation with `INVALID_CSV`, source row and
+column path. The default retains spreadsheet-protection apostrophes verbatim;
+set `medmockCsv.spreadsheetSafe: true` only when decoding a spreadsheet-safe
+MedMock export. This reverses recognized apostrophe escapes, which are inherently
+ambiguous for a literal leading apostrophe. No formulas are evaluated.
+
+The report exposes `medmockCsv` and mapped findings receive a `csvLocation` with
+physical row starting line and original column where attributable. JSON Pointer
+paths continue to identify the normalized row (for example `/0/dose/amount`
+corresponds to CSV column `doseAmount`). Generic CSV remains unchanged.
+
+Each mapped CSV is a **single-table projection**, not a complete clinical graph.
+Available row-local and same-table checks reuse the existing rule catalog;
+related-table references, full patient history, cross-table snapshots and panel
+membership/derived calculations require the corresponding complete object or JSON
+export. A successful mapped report does not certify relationships not supplied
+in that table. No missing tables, entities or clinical values are fabricated.
 
 ## Rule execution
 
@@ -261,7 +311,7 @@ const report = createHealthLint().analyze(
 
 Generic identity rules do not assume an identity field. Configure `keyFields`
 with distinct nonblank literal top-level field names. Components must be
-nonblank strings or safe integers; CSV keys remain strings. Duplicate keys
+nonblank strings or safe integers; generic CSV keys remain strings. Duplicate keys
 are compared exactly. Missing or invalid components are reported individually
 and excluded from duplicate indexing.
 
