@@ -61,7 +61,8 @@ const input = prepareHealthLintInput('id,age\n001,42', {
 
 `prepareHealthLintInput` returns a deeply frozen JSON-compatible snapshot, resolved
 format, encoding, input shape and record locations. It recognizes FHIR resources,
-Bundles, MedMock patients, clinical records, clinical datasets and scenarios by
+Bundles, MedMock patients, standalone addresses, contacts, encounters, conditions,
+allergies, medications, observations, clinical records, clinical datasets and scenarios by
 structural markers, without claiming their clinical validity. Explicit format
 selection overrides automatic classification for object/JSON/NDJSON inputs.
 CSV uses generic analysis only; it retains cell strings, including leading zeroes.
@@ -218,7 +219,7 @@ checking presence, but extension conformance is not assessed.
 
 The rules check information presence, not general datatype, reference, value,
 chronology, profile or clinical correctness. Automatic format detection remains
-unchanged: use explicit `format` when damaged inputs lack identifying markers.
+independent of completeness: use explicit `format` when damaged inputs lack identifying markers.
 No score is calculated. See the [completeness rule specification](../../specs/algorithms/healthlint-completeness.md)
 for exact coverage, null handling, conditional fields, configuration and limitations.
 

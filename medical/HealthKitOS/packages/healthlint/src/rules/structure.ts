@@ -1,4 +1,4 @@
-import { scenarioCollections } from '../adapters/detect.js';
+import { medmockAddress, medmockContact, scenarioCollections } from '../adapters/detect.js';
 import { isJsonObject, pointer } from '../input/value.js';
 import type { HealthLintIssue } from '../types/diagnostic.js';
 import type {
@@ -224,24 +224,32 @@ function patientFields(patient: HealthLintJsonObject, path: string, emit: Findin
   }
   scalarField(patient, path, 'age', 'number', emit);
   scalarField(patient, path, 'active', 'boolean', emit);
-  objectField(patient, path, 'address', emit, (address, addressPath) => {
-    const lines = own(address, 'line');
-    const linePath = pointer(addressPath, 'line');
-    if (lines === undefined) return;
-    if (!Array.isArray(lines)) {
-      emit(linePath, 'Expected an array of strings.', 'array', kind(lines));
-    } else {
-      for (const [index, value] of (lines as readonly HealthLintJsonValue[]).entries()) {
-        if (typeof value !== 'string') {
-          emit(pointer(linePath, index), 'Expected a string.', 'string', kind(value));
-        }
+  objectField(patient, path, 'address', emit, (address, location) =>
+    addressFields(address, location, emit),
+  );
+  objectField(patient, path, 'contact', emit, (contact, location) =>
+    contactFields(contact, location, emit),
+  );
+}
+
+function addressFields(address: HealthLintJsonObject, path: string, emit: Finding): void {
+  const lines = own(address, 'line');
+  const linePath = pointer(path, 'line');
+  if (lines === undefined) return;
+  if (!Array.isArray(lines)) {
+    emit(linePath, 'Expected an array of strings.', 'array', kind(lines));
+  } else {
+    for (const [index, value] of (lines as readonly HealthLintJsonValue[]).entries()) {
+      if (typeof value !== 'string') {
+        emit(pointer(linePath, index), 'Expected a string.', 'string', kind(value));
       }
     }
-  });
-  objectField(patient, path, 'contact', emit, (contact, contactPath) => {
-    objectField(contact, contactPath, 'email', emit);
-    objectField(contact, contactPath, 'phone', emit);
-  });
+  }
+}
+
+function contactFields(contact: HealthLintJsonObject, path: string, emit: Finding): void {
+  objectField(contact, path, 'email', emit);
+  objectField(contact, path, 'phone', emit);
 }
 
 function clinicalFields(record: HealthLintJsonObject, path: string, emit: Finding): void {
@@ -326,6 +334,10 @@ const medmockFields = rule(
         ['givenName', 'familyName', 'birthDate'].some((key) => Object.hasOwn(object, key))
       ) {
         patientFields(object, path, emit);
+      } else if (medmockAddress(object)) {
+        addressFields(object, path, emit);
+      } else if (medmockContact(object)) {
+        contactFields(object, path, emit);
       } else if (!Object.hasOwn(object, 'patientId')) {
         emit(
           path,

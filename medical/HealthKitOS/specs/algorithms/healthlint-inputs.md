@@ -70,6 +70,19 @@ are not part of this phase.
 In auto mode an object with its own `resourceType` field is FHIR-like, even when the
 value is malformed. Otherwise a MedMock marker requires `synthetic: true` and one of:
 `records`, `patients`, `patient` plus `ruleVersion`, or `givenName` plus `birthDate`.
+Phase 4.12.1 additionally recognizes standalone synthetic addresses with own `line`,
+`city`, `postalCode` and `countryCode` fields, and synthetic contacts with own `email`
+and `phone` fields and at least one nested synthetic point with its matching system.
+Standalone encounters and coded entities require an own `patientId` and either a
+matching generated identifier (ENC, CON, ALG, MED or OBS prefix plus 12 uppercase
+hex digits) with a distinguishing field, or a supported project code system with
+a supplied code field or matching generated identifier. The distinguishing fields
+are encounter type/status/startDate, condition clinicalStatus/onsetDate, allergy
+criticality/onsetDate, medication status/authoredDate and observation effectiveDate/value.
+These markers are heuristics, not proof of provenance. If identifying markers are
+removed, automatic classification may remain generic; explicit format is available.
+Address and contact records reuse existing nested structure and completeness checks.
+CSV behaviour remains unchanged.
 Otherwise use generic format. For an array classify each element; require all markers
 agree, with empty arrays generic. Mixed markers are rejected rather than guessed. An
 explicit semantic format overrides these heuristics for object, JSON and NDJSON data,

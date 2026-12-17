@@ -1,4 +1,4 @@
-import { scenarioCollections } from '../adapters/detect.js';
+import { medmockAddress, medmockContact, scenarioCollections } from '../adapters/detect.js';
 import { isJsonObject, pointer } from '../input/value.js';
 import type { HealthLintIssue, HealthLintSeverity } from '../types/diagnostic.js';
 import type {
@@ -184,23 +184,31 @@ function patient(
 ): void {
   fields(object, path, patientKeys, emit);
   if (requireContactDetails) fields(object, path, ['address', 'contact'], emit);
-  visitObject(object, path, 'address', (address, location) => {
-    fields(
-      address,
-      location,
-      ['line', 'city', 'postalCode', 'country', 'countryCode', 'synthetic'],
-      emit,
-    );
-    if (Array.isArray(address.line) && address.line.length === 0)
-      emit(pointer(location, 'line'), 'nonempty address line array', 'empty array');
-  });
-  visitObject(object, path, 'contact', (contact, location) => {
-    fields(contact, location, ['email', 'phone', 'synthetic'], emit);
-    for (const key of ['email', 'phone'])
-      visitObject(contact, location, key, (point, pointPath) => {
-        fields(point, pointPath, ['system', 'value', 'use', 'synthetic'], emit);
-      });
-  });
+  visitObject(object, path, 'address', (address, location) =>
+    addressFields(address, location, emit),
+  );
+  visitObject(object, path, 'contact', (contact, location) =>
+    contactFields(contact, location, emit),
+  );
+}
+
+function addressFields(address: HealthLintJsonObject, location: string, emit: Emit): void {
+  fields(
+    address,
+    location,
+    ['line', 'city', 'postalCode', 'country', 'countryCode', 'synthetic'],
+    emit,
+  );
+  if (Array.isArray(address.line) && address.line.length === 0)
+    emit(pointer(location, 'line'), 'nonempty address line array', 'empty array');
+}
+
+function contactFields(contact: HealthLintJsonObject, location: string, emit: Emit): void {
+  fields(contact, location, ['email', 'phone', 'synthetic'], emit);
+  for (const key of ['email', 'phone'])
+    visitObject(contact, location, key, (point, pointPath) => {
+      fields(point, pointPath, ['system', 'value', 'use', 'synthetic'], emit);
+    });
 }
 
 function baseEntity(
@@ -259,6 +267,14 @@ const medmock = rule(
           )
         ) {
           patient(object, path, emit);
+          return;
+        }
+        if (medmockAddress(object)) {
+          addressFields(object, path, emit);
+          return;
+        }
+        if (medmockContact(object)) {
+          contactFields(object, path, emit);
           return;
         }
         const system = object.codeSystem;
