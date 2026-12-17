@@ -530,3 +530,14 @@ Conditional, operation, absolute and root-relative URLs are excluded from the
 write-target identity comparison. Mixed methods, request-only entries, paginated
 search results, includes and outcomes remain supported. These checks do not
 constitute complete FHIR REST or document conformance validation.
+
+### FHIR Faker integration contract (Phase 4.13.5)
+
+The permanent workspace suite `tests/fhir-integration.test.ts` exercises generated
+clinical graphs, both locales and reference modes, populations, standalone
+resources, all five generated Bundle workflows and all 25 native defect types.
+It checks complete report parity across equivalent representations, deterministic
+execution, source immutability and external R4 boundaries. FHIR Faker is imported
+only by tests; no production dependency is introduced. See the
+[FHIR integration specification](../../specs/algorithms/healthlint-fhir-integration.md)
+for the five intentionally different native fixture outcomes and coverage limits.
