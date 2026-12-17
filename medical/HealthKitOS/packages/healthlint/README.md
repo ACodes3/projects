@@ -509,3 +509,14 @@ Observation reference interval ordering. The catalog remains at 46 rules.
 These checks do not perform complete R4 schema validation, unit conversion,
 attachment content verification, XML parsing or XHTML sanitization. External
 resource types and string dose choices remain supported within the existing scope.
+
+### Selected FHIR encounter patient consistency
+
+`reference.fhir-type` also checks direct encounter/subject relationships for
+Observation, Condition, Procedure, MedicationRequest and DiagnosticReport.
+An error is emitted at `encounter/reference` when the encounter and clinical
+resource resolve to different patients. Missing, ambiguous, identifier-only
+or non-Patient references are not treated as ownership mismatches. Existing
+Bundle and contained scopes are preserved. Matching non-contained logical IDs
+are conservatively accepted across versions and aliases; this is not complete
+FHIR compartment validation. The catalog remains at 46 rules.

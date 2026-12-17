@@ -347,6 +347,61 @@ function resolve(
     return wantedVersion === undefined || version(target) === wantedVersion;
   });
 }
+// These resource types have a direct subject and encounter relationship.
+const encounterSubjectTypes = new Set([
+  'Observation',
+  'Condition',
+  'Procedure',
+  'MedicationRequest',
+  'DiagnosticReport',
+]);
+function patientConsistency(
+  source: Resource,
+  scope: Resource[],
+  owner: Resource,
+  cache: WeakMap<Resource[], Map<string, Resource[]>>,
+  emit: Emit,
+): void {
+  if (!text(source.value.resourceType) || !encounterSubjectTypes.has(source.value.resourceType))
+    return;
+  function target(
+    value: Value | undefined,
+    from: Resource,
+    container: Resource,
+    kind: string,
+  ): Resource | undefined {
+    if (!object(value) || !text(value.reference)) return undefined;
+    if (
+      value.type !== undefined &&
+      value.type !== kind &&
+      value.type !== `http://hl7.org/fhir/StructureDefinition/${kind}`
+    )
+      return undefined;
+    const matches = resolve(value.reference, from, scope, container, cache);
+    const match = matches.length === 1 ? matches[0] : undefined;
+    return match?.value.resourceType === kind ? match : undefined;
+  }
+  const patient = target(source.value.subject, source, owner, 'Patient');
+  const encounter = target(source.value.encounter, source, owner, 'Encounter');
+  if (!patient || !encounter) return;
+  const encounterOwner = encounter.path.startsWith(`${owner.path}/contained/`) ? owner : encounter;
+  const encounterPatient = target(encounter.value.subject, encounter, encounterOwner, 'Patient');
+  if (!encounterPatient || patient.path === encounterPatient.path) return;
+  // Historical versions and aliases with the same logical identity are not
+  // sufficient evidence of different patients. Contained IDs are local only.
+  const patientKey = logical(patient);
+  if (
+    patientKey !== undefined &&
+    patientKey === logical(encounterPatient) &&
+    !patient.path.includes('/contained/') &&
+    !encounterPatient.path.includes('/contained/')
+  )
+    return;
+  emit(
+    pointer(pointer(source.path, 'encounter'), 'reference'),
+    'Encounter and clinical resource reference different patients.',
+  );
+}
 function fhirCheck(
   context: HealthLintContext,
   emit: Emit,
@@ -356,6 +411,7 @@ function fhirCheck(
   const cache = new WeakMap<Resource[], Map<string, Resource[]>>();
   fhirWalk(context, (source, scope, bundle, owner) => {
     if ((mode === 'flat' && bundle) || (mode === 'bundle' && !bundle)) return;
+    if (mode === 'type') patientConsistency(source, scope, owner, cache, emit);
     references(source, (node) => {
       const ref = node.value.reference;
       if (!text(ref)) return;
@@ -405,7 +461,7 @@ const fhirContained = rule(
 );
 const fhirType = rule(
   'reference.fhir-type',
-  'Compare declared and resolved FHIR resource types.',
+  'Compare resolved FHIR resource types and selected encounter patient relationships.',
   'fhir-r4',
   (context, emit) => fhirCheck(context, emit, 'type'),
 );
