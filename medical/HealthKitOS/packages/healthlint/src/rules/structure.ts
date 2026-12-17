@@ -379,13 +379,185 @@ const fhirResourceType = rule(
     walkFhir(input, (object, path) => nonblankField(object, path, 'resourceType', emit, true)),
 );
 
+// Closed R4 status value sets for the resource types modeled by FHIR Faker.
+const statuses: Readonly<Record<string, readonly string[]>> = Object.freeze({
+  Encounter: [
+    'planned',
+    'arrived',
+    'triaged',
+    'in-progress',
+    'onleave',
+    'finished',
+    'cancelled',
+    'entered-in-error',
+    'unknown',
+  ],
+  MedicationRequest: [
+    'active',
+    'on-hold',
+    'cancelled',
+    'completed',
+    'entered-in-error',
+    'stopped',
+    'draft',
+    'unknown',
+  ],
+  Observation: [
+    'registered',
+    'preliminary',
+    'final',
+    'amended',
+    'corrected',
+    'cancelled',
+    'entered-in-error',
+    'unknown',
+  ],
+  DiagnosticReport: [
+    'registered',
+    'partial',
+    'preliminary',
+    'final',
+    'amended',
+    'corrected',
+    'appended',
+    'cancelled',
+    'entered-in-error',
+    'unknown',
+  ],
+  Specimen: ['available', 'unavailable', 'unsatisfactory', 'entered-in-error'],
+  Procedure: [
+    'preparation',
+    'in-progress',
+    'not-done',
+    'on-hold',
+    'stopped',
+    'completed',
+    'entered-in-error',
+    'unknown',
+  ],
+  Immunization: ['completed', 'entered-in-error', 'not-done'],
+  FamilyMemberHistory: ['partial', 'completed', 'entered-in-error', 'health-unknown'],
+  DocumentReference: ['current', 'superseded', 'entered-in-error'],
+  Composition: ['preliminary', 'final', 'amended', 'entered-in-error'],
+});
+
+function hasXhtmlEnvelope(value: string): boolean {
+  const root =
+    /^\s*(?:<\?xml\s+[^?]*\?>\s*)?<((?:[A-Za-z_][\w.-]*:)?div)(?=\s|>)([^>]*)>[\s\S]*<\/\1\s*>\s*$/.exec(
+      value,
+    );
+  if (!root) return false;
+  const prefix = root[1]!.includes(':') ? root[1]!.slice(0, -4) : '';
+  const namespace = prefix ? `xmlns:${prefix}` : 'xmlns';
+  const attributes = /([^\s=]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+  for (const match of root[2]!.matchAll(attributes)) {
+    if (match[1] === namespace && (match[2] ?? match[3]) === 'http://www.w3.org/1999/xhtml')
+      return true;
+  }
+  return false;
+}
+
+function checkNarrative(object: HealthLintJsonObject, path: string, emit: Finding): void {
+  const narrative = own(object, 'text');
+  if (!objectValue(narrative)) return;
+  const location = pointer(path, 'text');
+  const status = own(narrative, 'status');
+  if (
+    status !== undefined &&
+    !['generated', 'extensions', 'additional', 'empty'].some((code) => code === status)
+  ) {
+    emit(
+      pointer(location, 'status'),
+      'Invalid R4 narrative status.',
+      'R4 narrative status',
+      kind(status),
+    );
+  }
+  const div = own(narrative, 'div');
+  // Selected envelope check only: not a general XML parser or XHTML sanitizer.
+  if (typeof div !== 'string' || !hasXhtmlEnvelope(div)) {
+    emit(
+      pointer(location, 'div'),
+      'Narrative requires an XHTML div envelope.',
+      'XHTML div with namespace',
+      kind(div),
+    );
+  }
+}
+
+function checkSection(object: HealthLintJsonObject, path: string, emit: Finding): void {
+  checkNarrative(object, path, emit);
+  visitArrayObjects(object, path, 'section', (section, sectionPath) =>
+    checkSection(section, sectionPath, emit),
+  );
+}
+
+function checkAttachment(object: HealthLintJsonObject, path: string, emit: Finding): void {
+  const data = own(object, 'data');
+  if (data === undefined) return;
+  const compact = typeof data === 'string' ? data.replace(/[\t\r\n ]/g, '') : '';
+  if (
+    !compact ||
+    !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(compact)
+  ) {
+    emit(pointer(path, 'data'), 'Attachment data is not base64.', 'base64Binary', kind(data));
+  }
+}
+
+function selectedFhirFields(object: HealthLintJsonObject, path: string, emit: Finding): void {
+  const type = own(object, 'resourceType');
+  const status = own(object, 'status');
+  const allowed =
+    typeof type === 'string' && Object.hasOwn(statuses, type) ? statuses[type] : undefined;
+  if (allowed && status !== undefined && !allowed.some((code) => code === status)) {
+    emit(
+      pointer(path, 'status'),
+      'Invalid resource-specific R4 status.',
+      'R4 status code',
+      kind(status),
+    );
+  }
+  checkNarrative(object, path, emit);
+  if (type === 'Composition') {
+    visitArrayObjects(object, path, 'section', (section, sectionPath) =>
+      checkSection(section, sectionPath, emit),
+    );
+  }
+  if (type === 'Immunization') {
+    visitArrayObjects(object, path, 'protocolApplied', (protocol, protocolPath) => {
+      for (const field of ['doseNumberPositiveInt', 'seriesDosesPositiveInt']) {
+        const value = own(protocol, field);
+        if (
+          value !== undefined &&
+          (typeof value !== 'number' || !Number.isInteger(value) || value < 1 || value > 2147483647)
+        ) {
+          emit(
+            pointer(protocolPath, field),
+            'Expected an R4 positiveInt.',
+            'integer 1 through 2147483647',
+            kind(value),
+          );
+        }
+      }
+    });
+  }
+  if (type === 'DocumentReference') {
+    visitArrayObjects(object, path, 'content', (content, contentPath) => {
+      const attachment = own(content, 'attachment');
+      if (objectValue(attachment))
+        checkAttachment(attachment, pointer(contentPath, 'attachment'), emit);
+    });
+  }
+}
+
 const fhirContainers = rule(
   'structure.fhir-containers',
-  'Check common FHIR complex object and repeating object shapes when present.',
+  'Check common FHIR containers and selected R4 field constraints when present.',
   ['fhir-r4'],
   (input, emit) =>
     walkFhir(input, (object, path) => {
       for (const key of ['meta', 'text']) objectField(object, path, key, emit);
+      selectedFhirFields(object, path, emit);
       for (const key of ['contained', 'extension', 'modifierExtension'])
         objectArrayField(object, path, key, emit);
     }),

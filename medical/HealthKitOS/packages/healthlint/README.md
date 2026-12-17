@@ -499,3 +499,13 @@ The rules do not translate codes, convert numeric values, infer reference ranges
 modify records or query external services. No comprehensive terminology or FHIR
 conformance claim is made. See the [terminology specification](../../specs/algorithms/healthlint-terminology.md)
 for exact supported fields, catalog provenance, configuration and limitations.
+
+### Selected FHIR R4 constraints
+
+Phase 4.13.2 extends existing structural and Observation clinical rules with
+resource-specific status sets, Immunization positive integer dose values,
+DocumentReference base64 syntax, XHTML narrative envelope checks and comparable
+Observation reference interval ordering. The catalog remains at 46 rules.
+These checks do not perform complete R4 schema validation, unit conversion,
+attachment content verification, XML parsing or XHTML sanitization. External
+resource types and string dose choices remain supported within the existing scope.

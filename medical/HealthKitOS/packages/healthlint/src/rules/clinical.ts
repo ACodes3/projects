@@ -510,13 +510,47 @@ function presentChoice(value: Obj, field: string): boolean {
       object(value['_' + field]))
   );
 }
+function comparableBounds(low: Obj, high: Obj): boolean {
+  if (low.comparator !== undefined || high.comparator !== undefined) return false;
+  if (
+    low.system !== undefined ||
+    high.system !== undefined ||
+    low.code !== undefined ||
+    high.code !== undefined
+  ) {
+    return (
+      typeof low.system === 'string' &&
+      low.system === high.system &&
+      typeof low.code === 'string' &&
+      low.code === high.code
+    );
+  }
+  return low.unit === high.unit;
+}
 const fhirObservation = rule(
   'clinical.fhir-observation',
-  'Check selected Observation value and absence invariants.',
+  'Check selected Observation value, absence and comparable reference interval invariants.',
   'fhir-r4',
   (node, emit) => {
     if (node.value.resourceType !== 'Observation') return;
     for (const item of [node, ...children(node, 'component')]) {
+      for (const range of children(item, 'referenceRange')) {
+        const low = child(range, 'low');
+        const high = child(range, 'high');
+        if (
+          low &&
+          high &&
+          numeric(low.value.value) &&
+          numeric(high.value.value) &&
+          comparableBounds(low.value, high.value) &&
+          low.value.value > high.value.value
+        ) {
+          emit(
+            pointer(low.path, 'value'),
+            'Observation reference range lower bound exceeds upper bound.',
+          );
+        }
+      }
       const choices = [
         'valueQuantity',
         'valueCodeableConcept',

@@ -203,3 +203,23 @@ clinical profiles, both reference modes, all five supported generated Bundle
 workflows, JSON/NDJSON exports and intentional malformed copies. Representative
 external-shaped fixtures test boundary behavior separately. Run `pnpm check` and
 the Phase 4.5 smoke script from the existing HealthKitOS project root.
+
+### Selected R4 field constraints (Phase 4.13.2)
+
+`structure.fhir-containers` also checks supplied status values for Encounter,
+MedicationRequest, Observation, DiagnosticReport, Specimen, Procedure,
+Immunization, FamilyMemberHistory, DocumentReference and Composition against
+resource-specific R4 value sets. Missing statuses and unmodeled resource types
+are not newly rejected by this rule.
+
+Immunization protocolApplied positive integer dose and series dose values must
+be integers from 1 through 2147483647 when supplied. String dose choices remain
+permitted. DocumentReference content attachment data must have base64 alphabet,
+length and padding syntax after removal of ASCII whitespace. URL-only attachments
+remain permitted. This does not verify decoded content, byte counts or hashes.
+
+Supplied resource narratives and nested Composition section narratives are
+checked for a div envelope with the XHTML namespace (default or prefixed), and
+supplied narrative status values are checked against the R4 value set. This is a
+limited lexical envelope check, not XML parsing, full XHTML validation or a
+sanitizer. Findings point to the affected field without echoing attachment data.

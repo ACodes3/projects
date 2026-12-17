@@ -189,3 +189,13 @@ Phase 4.10 smoke script from the HealthKitOS root.
 - [FHIR R4 Observation](https://hl7.org/fhir/R4/observation.html)
 - [FHIR R4 Condition](https://hl7.org/fhir/R4/condition.html)
 - Existing HealthKitOS Core calendar and MedMock clinical models and validators.
+
+### Observation reference interval ordering (Phase 4.13.2)
+
+`clinical.fhir-observation` checks referenceRange entries on Observations and
+components when both bounds have finite numeric values and comparable units.
+Bounds with identical coded system and code, or identical uncoded unit displays
+(including absent displays), are compared without conversion. Bounds with
+comparators, missing operands or different units are not compared. A lower bound
+above the upper bound produces an error at the lower value; equal bounds are
+permitted. This is not a clinical reference interval appropriateness check.
