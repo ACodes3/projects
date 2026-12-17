@@ -8,6 +8,7 @@ import {
   HEALTHLINT_REFERENCE_RULES,
   HEALTHLINT_TEMPORAL_RULES,
   HEALTHLINT_CLINICAL_RULES,
+  HEALTHLINT_TERMINOLOGY_RULES,
 } from '../src/index.js';
 import type { HealthLintOptions, HealthLintRule } from '../src/index.js';
 
@@ -115,6 +116,7 @@ describe('Identity catalog', () => {
         ...HEALTHLINT_REFERENCE_RULES.map((rule) => rule.id),
         ...HEALTHLINT_TEMPORAL_RULES.map((rule) => rule.id),
         ...HEALTHLINT_CLINICAL_RULES.map((rule) => rule.id),
+        ...HEALTHLINT_TERMINOLOGY_RULES.map((rule) => rule.id),
         custom.id,
       ],
     );

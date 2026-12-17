@@ -50,3 +50,4 @@ export { HEALTHLINT_IDENTITY_RULES } from './rules/identity.js';
 export { HEALTHLINT_REFERENCE_RULES } from './rules/reference.js';
 export { HEALTHLINT_TEMPORAL_RULES } from './rules/temporal.js';
 export { HEALTHLINT_CLINICAL_RULES } from './rules/clinical.js';
+export { HEALTHLINT_TERMINOLOGY_RULES } from './rules/terminology.js';

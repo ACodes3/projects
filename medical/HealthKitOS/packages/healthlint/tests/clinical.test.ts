@@ -65,9 +65,9 @@ describe('Clinical consistency', () => {
     const ids = createHealthLint()
       .analyze({})
       .ruleResults.map((item) => item.ruleId);
-    assert.equal(ids.length, 38);
+    assert.equal(ids.length, 46);
     assert.deepEqual(
-      ids.slice(-7),
+      ids.slice(-15, -8),
       HEALTHLINT_CLINICAL_RULES.map((item) => item.id),
     );
   });

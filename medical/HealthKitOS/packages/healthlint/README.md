@@ -180,7 +180,7 @@ for exact field coverage, diagnostic ownership, ordering and limitations.
 
 The standard factory registers the six structural rules, then the five rules
 in `HEALTHLINT_COMPLETENESS_RULES`, then six identity, seven reference and seven
-temporal rules, seven clinical rules, then any custom rules. The constructor still
+temporal rules, seven clinical rules, eight terminology rules, then any custom rules. The constructor still
 uses only explicitly supplied rules. Generic completeness is intentionally
 caller-configured rather than inferring a schema from field names.
 
@@ -225,7 +225,7 @@ for exact coverage, null handling, conditional fields, configuration and limitat
 ## Built-in identity and duplicate detection
 
 `HEALTHLINT_IDENTITY_RULES` contains six rules. The standard factory registers
-all 38 structural, completeness, identity, reference, temporal and clinical rules before custom rules.
+all 46 structural, completeness, identity, reference, temporal, clinical and terminology rules before custom rules.
 Use `new HealthLint(HEALTHLINT_IDENTITY_RULES)` for identity-only checks.
 
 ```typescript
@@ -300,7 +300,7 @@ uniquely resolved target. No external URL is fetched or assumed to exist.
 ### Temporal validation (Phase 4.9)
 
 `HEALTHLINT_TEMPORAL_RULES` exposes seven configurable offline rules. Use the
-standard factory for all 38 rules, or select the temporal-only catalog with
+standard factory for all 46 rules, or select the temporal-only catalog with
 `new HealthLint(HEALTHLINT_TEMPORAL_RULES)`.
 
 | Built-in rule             | Scope                                                                     |
@@ -356,7 +356,7 @@ not a full schema-aware FHIR validator or clinical safety assessment.
 ## Built-in clinical consistency validation
 
 `HEALTHLINT_CLINICAL_RULES` contains seven rules, registered after the temporal
-catalog and before custom rules. The clinical-only catalog can also be supplied
+catalog and before the terminology and custom rules. The clinical-only catalog can also be supplied
 to the original `HealthLint` constructor.
 
 | Rule                              | Scope                                                                            |
@@ -395,3 +395,52 @@ clinical rules accept the existing enabled/severity configuration and have no
 rule-specific options. Evidence describes the inconsistency without raw patient
 values. See the [clinical rule specification](../../specs/algorithms/healthlint-clinical.md)
 for the precise scope and limitations.
+
+## Built-in terminology and measurement validation
+
+`HEALTHLINT_TERMINOLOGY_RULES` contains eight offline rules, registered after
+clinical consistency and before custom rules. Use the standard factory for all
+46 rules, or use `new HealthLint(HEALTHLINT_TERMINOLOGY_RULES)` for terminology-only checks.
+
+| Rule                               | Scope                                                            |
+| ---------------------------------- | ---------------------------------------------------------------- |
+| `terminology.generic-values`       | Explicitly configured allowed scalar values                      |
+| `terminology.medmock-codes`        | Modeled clinical codes, displays, systems and dosage units       |
+| `terminology.medmock-measurements` | Observation code, display, category and source unit              |
+| `terminology.medmock-laboratory`   | Panel, specimen, analyte, display and unit consistency           |
+| `terminology.fhir-coding`          | Selected Coding fields and supported project-owned code catalogs |
+| `terminology.fhir-concepts`        | Coding containers, concept text and known dual vital codings     |
+| `terminology.fhir-quantities`      | Selected Quantity fields, coded unit system and representations  |
+| `terminology.fhir-measurements`    | Known Observation and component measurement-to-unit mappings     |
+
+```typescript
+import { createHealthLint } from '@healthkitos/healthlint';
+
+const report = createHealthLint().analyze([{ status: 'active' }, { status: 'unknown' }], {
+  rules: {
+    'terminology.generic-values': {
+      options: {
+        fields: [{ field: 'status', values: ['active', 'inactive'] }],
+      },
+    },
+  },
+});
+// report.issues[0]?.ruleId === 'terminology.generic-values'
+// report.issues[0]?.path === '/1/status'
+```
+
+Generic allowed values are caller-defined strings, numbers and booleans; equality
+is type-sensitive and case-sensitive. Missing and null values are left to
+completeness. The MedMock catalog is a local snapshot of the existing independent
+and clinical model catalogs, including all six laboratory panels and 34 analytes.
+The FHIR mappings preserve nine project-mapped LOINC vital measurements and 22
+source-to-UCUM mappings. An unrecognized external code or unit is not proof of an
+invalid code or unit. Text-only concepts and uncoded quantities are permitted.
+Supported local catalogs are closed; recognized external vital mappings use a
+small explicit compatibility set, not a complete UCUM parser. Independent MedMock
+fixtures without auto-detection markers require explicit `format: 'medmock'`.
+
+The rules do not translate codes, convert numeric values, infer reference ranges,
+modify records or query external services. No comprehensive terminology or FHIR
+conformance claim is made. See the [terminology specification](../../specs/algorithms/healthlint-terminology.md)
+for exact supported fields, catalog provenance, configuration and limitations.
