@@ -223,3 +223,21 @@ checked for a div envelope with the XHTML namespace (default or prefixed), and
 supplied narrative status values are checked against the R4 value set. This is a
 limited lexical envelope check, not XML parsing, full XHTML validation or a
 sanitizer. Findings point to the affected field without echoing attachment data.
+
+### Selected Bundle workflow constraints (Phase 4.13.4)
+
+Supplied request methods must use the R4 HTTP verb set (GET, HEAD, POST, PUT,
+DELETE, PATCH). Supplied request URLs must be nonblank strings without whitespace
+or fragments. For ordinary relative POST and PUT targets with a resource body,
+POST must target the resource type and PUT must target its type and logical ID
+(if supplied). Absolute, root-relative, conditional and operation URLs are not
+subject to this identity comparison. This is not a general URI parser or a full
+FHIR REST interaction validator. Mixed methods and request-only entries remain
+supported.
+
+Supplied Bundle totals must be unsigned integers in the R4 range and are allowed
+on searchset and history Bundles. A searchset total cannot be below the number
+of entries explicitly marked as matches. Includes, outcomes and entries without
+search mode do not contribute to this lower bound. Pagination and absent totals
+remain supported. Supplied document identifier objects and their system/value
+JSON types are checked here; presence is checked by completeness.

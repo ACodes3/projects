@@ -520,3 +520,13 @@ or non-Patient references are not treated as ownership mismatches. Existing
 Bundle and contained scopes are preserved. Matching non-contained logical IDs
 are conservatively accepted across versions and aliases; this is not complete
 FHIR compartment validation. The catalog remains at 46 rules.
+
+### Selected Bundle workflow constraints (Phase 4.13.4)
+
+The existing Bundle rules check supplied HTTP verbs, basic request URL shape,
+ordinary relative POST/PUT target consistency, R4 total bounds and explicit
+searchset match counts, and document identifier system/value presence and types.
+Conditional, operation, absolute and root-relative URLs are excluded from the
+write-target identity comparison. Mixed methods, request-only entries, paginated
+search results, includes and outcomes remain supported. These checks do not
+constitute complete FHIR REST or document conformance validation.

@@ -226,3 +226,10 @@ verified. The functional smoke test runs actual generated MedMock and FHIR data
 and previous structural regression cases, plus deliberately missing information.
 Use `pnpm check` locally and the supplied standalone smoke script after compiling.
 No new dependency, lockfile, workspace configuration or adapter changes are needed.
+
+### Document Bundle identifiers (Phase 4.13.4)
+
+`completeness.fhir-bundle` requires document Bundles to supply an identifier
+with nonblank system and value (R4 bdl-9). Other Bundle types do not acquire this
+requirement. This is a selected invariant, not complete document conformance;
+no new timestamp, Composition ordering or document closure check is introduced.

@@ -694,6 +694,12 @@ const bundle = rule(
   (context, emit) =>
     walkFhir(context, (object, path) => {
       if (object.resourceType !== 'Bundle') return;
+      if (object.type === 'document') {
+        fhirField(object, path, 'identifier', emit, false);
+        visitObject(object, path, 'identifier', (identifier, location) =>
+          fields(identifier, location, ['system', 'value'], emit),
+        );
+      }
       // Present blank/null type already receives a structural finding.
       if (!Object.hasOwn(object, 'type')) fhirField(object, path, 'type', emit, true);
       visitArray(object, path, 'entry', (entry, location) => {

@@ -563,6 +563,85 @@ const fhirContainers = rule(
     }),
 );
 
+const bundleMethods = new Set(['GET', 'HEAD', 'POST', 'PUT', 'DELETE', 'PATCH']);
+
+function bundleRequest(entry: HealthLintJsonObject, path: string, emit: Finding): void {
+  const request = own(entry, 'request');
+  if (!objectValue(request)) return;
+  const requestPath = pointer(path, 'request');
+  const method = own(request, 'method');
+  const url = own(request, 'url');
+  if (method !== undefined && (typeof method !== 'string' || !bundleMethods.has(method)))
+    emit(pointer(requestPath, 'method'), 'Invalid FHIR HTTP method.', 'R4 HTTP verb', kind(method));
+  if (url === undefined) return;
+  const urlPath = pointer(requestPath, 'url');
+  if (typeof url !== 'string' || url.trim() === '' || /[\s#]/u.test(url)) {
+    emit(
+      urlPath,
+      'Invalid Bundle request URL.',
+      'nonblank request URI without whitespace or fragment',
+      kind(url),
+    );
+    return;
+  }
+  const resource = own(entry, 'resource');
+  if (!objectValue(resource) || (method !== 'POST' && method !== 'PUT')) return;
+  const type = own(resource, 'resourceType');
+  if (typeof type !== 'string' || !/^[A-Z][A-Za-z0-9]*$/u.test(type)) return;
+  // Only check ordinary relative REST write targets. Absolute, root-relative,
+  // operation and conditional URLs may require service-specific interpretation.
+  if (url.startsWith('/') || url.includes(':') || url.includes('$') || url.includes('?')) return;
+  const id = own(resource, 'id');
+  const segments = url.split('/');
+  const matches =
+    method === 'POST'
+      ? segments.length === 1 && segments[0] === type
+      : segments.length === 2 &&
+        segments[0] === type &&
+        /^[A-Za-z0-9.-]{1,64}$/u.test(segments[1] ?? '') &&
+        (typeof id !== 'string' || id === segments[1]);
+  if (!matches)
+    emit(
+      urlPath,
+      'Bundle request URL does not match the resource and method.',
+      'matching relative REST write target',
+      'inconsistent target',
+    );
+}
+
+function bundleTotal(object: HealthLintJsonObject, path: string, emit: Finding): void {
+  const total = own(object, 'total');
+  if (total === undefined) return;
+  const location = pointer(path, 'total');
+  if (typeof total !== 'number' || !Number.isInteger(total) || total < 0 || total > 2147483647) {
+    emit(location, 'Invalid Bundle total.', 'R4 unsigned integer', kind(total));
+    return;
+  }
+  if (object.type !== 'searchset' && object.type !== 'history') {
+    emit(
+      location,
+      'Bundle total is not permitted for this workflow.',
+      'searchset or history Bundle',
+      'other Bundle type',
+    );
+    return;
+  }
+  const entries = own(object, 'entry');
+  if (object.type !== 'searchset' || !Array.isArray(entries)) return;
+  const matches = entries.filter((entry) => {
+    if (!objectValue(entry)) return false;
+    const search = own(entry, 'search');
+    return objectValue(search) && search.mode === 'match';
+  }).length;
+  if (total < matches)
+    emit(
+      location,
+      'Searchset total is below the number of explicit page matches.',
+      'at least the explicit match count',
+      String(total),
+    );
+}
+
 const fhirBundle = rule(
   'structure.fhir-bundle',
   'Check FHIR Bundle entry containers without assuming a generated-subset workflow.',
@@ -572,6 +651,14 @@ const fhirBundle = rule(
       if (own(object, 'resourceType') !== 'Bundle') return;
       nonblankField(object, path, 'type', emit);
       objectArrayField(object, path, 'link', emit);
+      bundleTotal(object, path, emit);
+      if (object.type === 'document')
+        objectField(object, path, 'identifier', emit, (identifier, location) => {
+          for (const field of ['system', 'value']) {
+            const value = own(identifier, field);
+            if (value !== null) scalarField(identifier, location, field, 'string', emit);
+          }
+        });
       objectArrayField(object, path, 'entry', emit, (entry, entryPath) => {
         if (!['resource', 'request', 'response'].some((key) => Object.hasOwn(entry, key))) {
           emit(
@@ -585,6 +672,7 @@ const fhirBundle = rule(
           objectField(entry, entryPath, key, emit);
         objectArrayField(entry, entryPath, 'link', emit);
         nonblankField(entry, entryPath, 'fullUrl', emit);
+        bundleRequest(entry, entryPath, emit);
       });
     }),
 );
