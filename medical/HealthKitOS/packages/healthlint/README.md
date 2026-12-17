@@ -4,8 +4,8 @@ Offline healthcare data quality utilities. Private workspace package, version 0.
 
 HealthLint provides diagnostic construction, input preparation for JSON, CSV,
 NDJSON and in-memory records, and configurable synchronous rule execution.
-The standard rule catalog includes structural and completeness checks. Identity,
-reference, temporal, clinical, terminology and quality scoring checks are later milestones.
+The standard rule catalog includes structural, completeness, identity, reference
+and temporal checks. Clinical, terminology and quality scoring checks are later milestones.
 
 ## Local development
 
@@ -179,7 +179,8 @@ for exact field coverage, diagnostic ownership, ordering and limitations.
 ## Built-in data completeness validation
 
 The standard factory registers the six structural rules, then the five rules
-in `HEALTHLINT_COMPLETENESS_RULES`, then the six identity rules, seven reference rules, then any custom rules. The constructor still
+in `HEALTHLINT_COMPLETENESS_RULES`, then six identity, seven reference and seven
+temporal rules, then any custom rules. The constructor still
 uses only explicitly supplied rules. Generic completeness is intentionally
 caller-configured rather than inferring a schema from field names.
 
@@ -224,7 +225,7 @@ for exact coverage, null handling, conditional fields, configuration and limitat
 ## Built-in identity and duplicate detection
 
 `HEALTHLINT_IDENTITY_RULES` contains six rules. The standard factory registers
-all 24 structural, completeness, identity and reference rules before custom rules.
+all 31 structural, completeness, identity, reference and temporal rules before custom rules.
 Use `new HealthLint(HEALTHLINT_IDENTITY_RULES)` for identity-only checks.
 
 ```typescript
@@ -295,3 +296,59 @@ checks default to open scope; use `options.closed: true` on the applicable rule
 for missing relative or synthetic absolute targets. Contained fragments and
 Bundle UUID/OID URNs are checked locally. Declared type is compared with a
 uniquely resolved target. No external URL is fetched or assumed to exist.
+
+### Temporal validation (Phase 4.9)
+
+`HEALTHLINT_TEMPORAL_RULES` exposes seven configurable offline rules. Use the
+standard factory for all 31 rules, or select the temporal-only catalog with
+`new HealthLint(HEALTHLINT_TEMPORAL_RULES)`.
+
+| Built-in rule             | Scope                                                                     |
+| ------------------------- | ------------------------------------------------------------------------- |
+| `temporal.generic-fields` | Explicit field contracts for date, day, dateTime and instant values       |
+| `temporal.generic-order`  | Explicit pairs of fields with non-reversed endpoints                      |
+| `temporal.medmock-values` | Known Gregorian date fields and canonical millisecond UTC timestamps      |
+| `temporal.medmock-order`  | Local chronology, measurement dates, medication review and timeline order |
+| `temporal.medmock-bounds` | Clinical history boundaries, linked encounters and note availability      |
+| `temporal.fhir-values`    | Selected R4 temporal primitives and Period endpoints                      |
+| `temporal.fhir-periods`   | Definite reversal of selected R4 Period endpoints                         |
+
+Generic checks are opt-in. Field names are literal top-level properties; no
+coercion or automatic inference is performed. Configure `fields` for lexical
+checks and `pairs` for ordering, independently:
+
+```typescript
+import { createHealthLint } from '@healthkitos/healthlint';
+
+const report = createHealthLint().analyze([{ start: '2024-03-01', end: '2024-02-29' }], {
+  rules: {
+    'temporal.generic-fields': {
+      options: {
+        fields: [
+          { field: 'start', kind: 'day' },
+          { field: 'end', kind: 'day' },
+        ],
+      },
+    },
+    'temporal.generic-order': {
+      options: { pairs: [{ start: 'start', end: 'end' }] },
+    },
+  },
+});
+// report.issues[0]?.ruleId === 'temporal.generic-order'
+// report.issues[0]?.path === '/0/end'
+```
+
+MedMock clinical histories use the supplied patient's birth/reference dates;
+`HealthLintOptions.referenceDate`, if supplied, replaces the history cutoff for
+that check only. No current time is inferred. Partial FHIR calendar dates remain
+partial, timezone offsets are compared without losing fractional precision, and
+open or overlapping Period endpoints are not automatically errors. Mixed
+calendar/instant domains and leap-second ordering are conservatively skipped.
+Missing/null fields are left to completeness and datatype/structure checks;
+invalid temporal values are not reused for chronology comparisons. Evidence is
+optional and describes defects without embedding raw clinical dates.
+
+See the [temporal rule specification](../../specs/algorithms/healthlint-temporal.md)
+for exact supported fields, precision policy and limitations. These checks are
+not a full schema-aware FHIR validator or clinical safety assessment.

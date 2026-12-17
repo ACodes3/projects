@@ -9,7 +9,7 @@ const observation = (reference: string, type = 'Patient') => ({
 });
 describe('Reference rules', () => {
   it('registers seven new rules', () => {
-    assert.equal(createHealthLint().analyze({}).ruleResults.length, 24);
+    assert.equal(createHealthLint().analyze({}).ruleResults.length, 31);
   });
   it('resolves a local target', () => {
     assert.deepEqual(lint.analyze([patient, observation('Patient/A')]).issues, []);
