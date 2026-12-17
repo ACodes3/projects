@@ -1,3 +1,4 @@
+import { HEALTHLINT_IDENTITY_RULES } from '../rules/identity.js';
 import { HEALTHLINT_COMPLETENESS_RULES } from '../rules/completeness.js';
 import { HEALTHLINT_STRUCTURAL_RULES } from '../rules/structure.js';
 import type { HealthLintRule } from '../types/rule.js';
@@ -8,6 +9,7 @@ export function createHealthLint(additionalRules: readonly HealthLintRule[] = []
   return new HealthLint([
     ...HEALTHLINT_STRUCTURAL_RULES,
     ...HEALTHLINT_COMPLETENESS_RULES,
+    ...HEALTHLINT_IDENTITY_RULES,
     ...additionalRules,
   ]);
 }

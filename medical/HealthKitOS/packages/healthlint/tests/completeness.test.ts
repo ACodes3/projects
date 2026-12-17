@@ -3,6 +3,7 @@ import {
   createHealthLint,
   HealthLint,
   HEALTHLINT_COMPLETENESS_RULES,
+  HEALTHLINT_IDENTITY_RULES,
   HEALTHLINT_STRUCTURAL_RULES,
 } from '../src/index.js';
 import type { HealthLintOptions, HealthLintRule } from '../src/index.js';
@@ -13,7 +14,7 @@ const clinicalId = 'completeness.medmock-clinical';
 const fhirId = 'completeness.fhir-required-elements';
 const bundleId = 'completeness.fhir-bundle';
 const ids = [genericId, medmockId, clinicalId, fhirId, bundleId];
-const lint = createHealthLint();
+const lint = new HealthLint([...HEALTHLINT_STRUCTURAL_RULES, ...HEALTHLINT_COMPLETENESS_RULES]);
 const medmock: HealthLintOptions = { format: 'medmock' };
 function requiredFields(...names: string[]): HealthLintOptions {
   return { rules: { [genericId]: { options: { requiredFields: names } } } };
@@ -124,7 +125,7 @@ describe('Completeness catalog and configuration', () => {
       true,
     );
   });
-  it('registers structure then completeness and custom rules', () => {
+  it('registers structure then completeness, identity and custom rules', () => {
     const custom: HealthLintRule = {
       id: 'custom.after-completeness',
       category: 'completeness',
@@ -137,7 +138,12 @@ describe('Completeness catalog and configuration', () => {
       createHealthLint([custom])
         .analyze({})
         .ruleResults.map((result) => result.ruleId),
-      [...HEALTHLINT_STRUCTURAL_RULES.map((rule) => rule.id), ...ids, custom.id],
+      [
+        ...HEALTHLINT_STRUCTURAL_RULES.map((rule) => rule.id),
+        ...ids,
+        ...HEALTHLINT_IDENTITY_RULES.map((rule) => rule.id),
+        custom.id,
+      ],
     );
     const first = HEALTHLINT_COMPLETENESS_RULES[0];
     assert.ok(first);

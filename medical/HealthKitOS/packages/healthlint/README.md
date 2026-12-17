@@ -179,7 +179,7 @@ for exact field coverage, diagnostic ownership, ordering and limitations.
 ## Built-in data completeness validation
 
 The standard factory registers the six structural rules, then the five rules
-in `HEALTHLINT_COMPLETENESS_RULES`, then any custom rules. The constructor still
+in `HEALTHLINT_COMPLETENESS_RULES`, then the six identity rules, then any custom rules. The constructor still
 uses only explicitly supplied rules. Generic completeness is intentionally
 caller-configured rather than inferring a schema from field names.
 
@@ -220,3 +220,66 @@ chronology, profile or clinical correctness. Automatic format detection remains
 unchanged: use explicit `format` when damaged inputs lack identifying markers.
 No score is calculated. See the [completeness rule specification](../../specs/algorithms/healthlint-completeness.md)
 for exact coverage, null handling, conditional fields, configuration and limitations.
+
+## Built-in identity and duplicate detection
+
+`HEALTHLINT_IDENTITY_RULES` contains six rules. The standard factory registers
+all 17 structural, completeness and identity rules before custom rules.
+Use `new HealthLint(HEALTHLINT_IDENTITY_RULES)` for identity-only checks.
+
+```typescript
+import { createHealthLint } from '@healthkitos/healthlint';
+
+const report = createHealthLint().analyze(
+  [
+    { site: 'SI', id: '001' },
+    { site: 'EN', id: '001' },
+    { site: 'SI', id: '001' },
+  ],
+  {
+    rules: {
+      'identity.generic-keys': { options: { keyFields: ['site', 'id'] } },
+    },
+    includeEvidence: true,
+  },
+);
+// report.valid === false
+// report.issues[0]?.path === '/2/site'
+// report.issues[0]?.actual is { firstPath: '/0/site' }
+```
+
+| Built-in rule                  | Scope                                                                      |
+| ------------------------------ | -------------------------------------------------------------------------- |
+| `identity.generic-keys`        | Explicitly configured single-field or composite keys                       |
+| `identity.medmock-id`          | Supplied MedMock entity ID lexical checks                                  |
+| `identity.medmock-duplicate`   | Dataset-wide MedMock entity ID collisions                                  |
+| `identity.fhir-logical-id`     | Supplied R4 resource IDs and metadata version IDs                          |
+| `identity.fhir-duplicate`      | Flat resource identities, contained IDs and Bundle entries without fullUrl |
+| `identity.fhir-bundle-fullurl` | Basic supplied fullUrl syntax and duplicate URL/version pairs              |
+
+Generic identity rules do not assume an identity field. Configure `keyFields`
+with distinct nonblank literal top-level field names. Components must be
+nonblank strings or safe integers; CSV keys remain strings. Duplicate keys
+are compared exactly. Missing or invalid components are reported individually
+and excluded from duplicate indexing.
+
+MedMock checks supplied entity IDs for nonempty whitespace-free strings;
+recognized missing IDs remain a completeness concern. References and repeated
+measurement-set IDs are not mistaken for separate entities. FHIR flat data
+uses a single assumed namespace, distinguishing resource type, ID and version.
+Contained resource IDs are local to their immediate container. Each Bundle
+has its own URL/version scope; different explicit URLs are not conflated,
+and history Bundles are exempt from the entry duplicate checks. Optional IDs
+and resource-free entries are not rejected merely for lacking a logical ID.
+FHIR business identifiers are not presumed unique without a caller contract.
+
+All rules default to error severity and support existing severity and enabled
+configuration. Only generic identity has rule-specific options. Evidence, when
+requested, describes invalid value types or the first occurrence's path;
+raw identifier values are not copied into these findings. The first occurrence
+is retained as the comparison anchor and later occurrences are reported. This
+is not patient matching, record merging, full URI or FHIR conformance validation,
+or reference resolution. No data is changed and no quality score is calculated.
+
+See the [identity rule specification](../../specs/algorithms/healthlint-identity.md)
+for exact identity scopes, ordering, evidence, configuration and limitations.
