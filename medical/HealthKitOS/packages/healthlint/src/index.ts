@@ -47,3 +47,4 @@ export { HEALTHLINT_STRUCTURAL_RULES } from './rules/structure.js';
 export { createHealthLint } from './engine/create.js';
 export { HEALTHLINT_COMPLETENESS_RULES } from './rules/completeness.js';
 export { HEALTHLINT_IDENTITY_RULES } from './rules/identity.js';
+export { HEALTHLINT_REFERENCE_RULES } from './rules/reference.js';

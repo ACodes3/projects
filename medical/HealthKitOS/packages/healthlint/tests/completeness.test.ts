@@ -4,6 +4,7 @@ import {
   HealthLint,
   HEALTHLINT_COMPLETENESS_RULES,
   HEALTHLINT_IDENTITY_RULES,
+  HEALTHLINT_REFERENCE_RULES,
   HEALTHLINT_STRUCTURAL_RULES,
 } from '../src/index.js';
 import type { HealthLintOptions, HealthLintRule } from '../src/index.js';
@@ -142,6 +143,7 @@ describe('Completeness catalog and configuration', () => {
         ...HEALTHLINT_STRUCTURAL_RULES.map((rule) => rule.id),
         ...ids,
         ...HEALTHLINT_IDENTITY_RULES.map((rule) => rule.id),
+        ...HEALTHLINT_REFERENCE_RULES.map((rule) => rule.id),
         custom.id,
       ],
     );

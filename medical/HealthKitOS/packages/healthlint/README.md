@@ -179,7 +179,7 @@ for exact field coverage, diagnostic ownership, ordering and limitations.
 ## Built-in data completeness validation
 
 The standard factory registers the six structural rules, then the five rules
-in `HEALTHLINT_COMPLETENESS_RULES`, then the six identity rules, then any custom rules. The constructor still
+in `HEALTHLINT_COMPLETENESS_RULES`, then the six identity rules, seven reference rules, then any custom rules. The constructor still
 uses only explicitly supplied rules. Generic completeness is intentionally
 caller-configured rather than inferring a schema from field names.
 
@@ -224,7 +224,7 @@ for exact coverage, null handling, conditional fields, configuration and limitat
 ## Built-in identity and duplicate detection
 
 `HEALTHLINT_IDENTITY_RULES` contains six rules. The standard factory registers
-all 17 structural, completeness and identity rules before custom rules.
+all 24 structural, completeness, identity and reference rules before custom rules.
 Use `new HealthLint(HEALTHLINT_IDENTITY_RULES)` for identity-only checks.
 
 ```typescript
@@ -283,3 +283,15 @@ or reference resolution. No data is changed and no quality score is calculated.
 
 See the [identity rule specification](../../specs/algorithms/healthlint-identity.md)
 for exact identity scopes, ordering, evidence, configuration and limitations.
+
+### Referential integrity (Phase 4.8)
+
+`HEALTHLINT_REFERENCE_RULES` exposes seven offline rules. Generic foreign keys
+are opt-in using `reference.generic-keys` with `options.references`, an array of
+`{ field, targetField }` contracts. Missing/null foreign keys are ignored;
+completeness is a separate concern. MedMock wrapper references are checked
+against supplied entities and patient ownership. Flat FHIR and Bundle reference
+checks default to open scope; use `options.closed: true` on the applicable rule
+for missing relative or synthetic absolute targets. Contained fragments and
+Bundle UUID/OID URNs are checked locally. Declared type is compared with a
+uniquely resolved target. No external URL is fetched or assumed to exist.
