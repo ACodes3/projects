@@ -4,7 +4,8 @@ Offline healthcare data quality utilities. Private workspace package, version 0.
 
 HealthLint provides diagnostic construction, input preparation for JSON, CSV,
 NDJSON and in-memory records, and configurable synchronous rule execution.
-Built-in healthcare rules and quality scoring are not yet implemented.
+The standard rule catalog now includes structural checks. Completeness, identity,
+reference, clinical, terminology and quality scoring checks are later milestones.
 
 ## Local development
 
@@ -118,9 +119,59 @@ aborting subsequent rules. Disabled and format-inapplicable rules are skipped.
 The report is complete only when at least one rule executed successfully and no
 rule failed. It is valid only when complete and no error findings exist. These
 flags reflect the supplied rules, not clinical or official FHIR conformance.
-No built-in rules are registered yet. Scores and metrics remain `null` and `{}`.
+The `HealthLint` constructor continues to use only explicitly supplied rules.
+Use the `createHealthLint()` factory below for the built-in catalog. Scores and
+metrics remain `null` and `{}`.
 Custom rules are trusted code, not sandboxed; their messages and optional
 identifiers may contain sensitive data. The engine does not expose thrown error
 messages, and evidence is excluded unless explicitly enabled.
 
 See the [rule engine specification](../../specs/algorithms/healthlint-rule-engine.md).
+
+## Built-in structural validation
+
+```typescript
+import { createHealthLint } from '@healthkitos/healthlint';
+
+const lint = createHealthLint();
+const report = lint.analyze({
+  resourceType: 'Bundle',
+  type: 'collection',
+  entry: [{ resource: { resourceType: 'Patient', meta: null } }],
+});
+// report.valid === false
+// report.issues[0]?.ruleId === 'structure.fhir-containers'
+// report.issues[0]?.path === '/entry/0/resource/meta'
+```
+
+`createHealthLint(additionalRules?)` registers the current standard catalog in
+stable order, then any supplied custom rules. The catalog is exported as
+`HEALTHLINT_STRUCTURAL_RULES`; use `new HealthLint(HEALTHLINT_STRUCTURAL_RULES)`
+for the same structural-only baseline, or select individual rules explicitly.
+The original `new HealthLint()` constructor still starts with no rules.
+
+| Built-in rule                   | Scope                                                           |
+| ------------------------------- | --------------------------------------------------------------- |
+| `structure.record-object`       | Prepared record objects                                         |
+| `structure.medmock-collections` | Clinical-dataset and scenario collections                       |
+| `structure.medmock-fields`      | Recognized patient and clinical container types                 |
+| `structure.fhir-resource-type`  | Resource type markers, including contained and Bundle resources |
+| `structure.fhir-containers`     | Common complex FHIR fields and arrays                           |
+| `structure.fhir-bundle`         | Bundle entry, resource, request, response and metadata shapes   |
+
+All six rules default to error severity and can be disabled or overridden through
+`HealthLintOptions.rules`. Findings use original JSON Pointer paths and include
+a prepared record index when associated with that record. Evidence is opt-in and
+contains type descriptions, not original clinical values. Invalid input encoding,
+unsupported JSON values and ambiguous automatic classification still raise
+`HealthLintInputError` before the engine runs rules.
+
+Valid empty generic arrays, clinical datasets, scenarios and Bundles are accepted
+structurally. Request-only and response-only Bundle entries are not rejected
+merely because they lack a resource. Unknown resource type names are not checked
+against an R4 type catalog. Structural success is not a completeness assessment,
+clinical validation, identity or reference validation, official FHIR conformance
+or proof that arbitrary generic objects are healthcare records.
+
+See the [structural rule specification](../../specs/algorithms/healthlint-structure.md)
+for exact field coverage, diagnostic ownership, ordering and limitations.

@@ -1,0 +1,8 @@
+import { HEALTHLINT_STRUCTURAL_RULES } from '../rules/structure.js';
+import type { HealthLintRule } from '../types/rule.js';
+import { HealthLint } from './healthlint.js';
+
+/** Create a standard engine with the current built-in catalog, followed by custom rules. */
+export function createHealthLint(additionalRules: readonly HealthLintRule[] = []): HealthLint {
+  return new HealthLint([...HEALTHLINT_STRUCTURAL_RULES, ...additionalRules]);
+}
