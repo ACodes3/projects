@@ -18,7 +18,7 @@ healthcare services.
 | `@healthkitos/core`       | Shared random generation, identifier generation and calendar utilities                     | Implemented |
 | `@healthkitos/medmock`    | Synthetic patient records, longitudinal clinical histories, validation and dataset exports | Implemented |
 | `@healthkitos/fhir-faker` | Deterministic FHIR R4 fixtures, Bundles, validation and exports                            | Implemented |
-| `@healthkitos/healthlint` | Healthcare data linting                                                                    | Planned     |
+| `@healthkitos/healthlint` | Healthcare data linting                                                                    | Implemented |
 
 ## Features
 
@@ -41,6 +41,22 @@ healthcare services.
 - FHIR JSON and grouped NDJSON exports
 - Language-independent data contracts and reference fixtures
 - Future multi-language support
+
+## HealthLint
+
+HealthLint analyzes in-memory records, JSON, NDJSON and CSV using 46 built-in
+rules across seven categories. It supports explicit MedMock CSV mappings,
+selected FHIR R4 checks, reusable policies, custom synchronous rules, optional
+quality scores and JSON, CSV, Markdown and text report exports.
+
+- [HealthLint guide](packages/healthlint/README.md)
+- [Public API](packages/healthlint/docs/API.md)
+- [Usage and troubleshooting](packages/healthlint/docs/USAGE.md)
+- [Algorithm specifications](specs/algorithms/healthlint-index.md)
+- [End-to-end acceptance](specs/algorithms/healthlint-acceptance.md)
+
+HealthLint checks configured data contracts, not clinical safety or full FHIR
+conformance. It is a private workspace package, not a published npm release.
 
 ## FHIR Faker
 
@@ -280,7 +296,7 @@ behavior and future language ports.
 - [x] Core utilities
 - [x] MedMock
 - [x] FHIR Faker
-- [ ] HealthLint
+- [x] HealthLint
 - [ ] Interactive playground
 - [ ] Additional programming languages
 

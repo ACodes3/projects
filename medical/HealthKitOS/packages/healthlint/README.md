@@ -7,6 +7,15 @@ NDJSON and in-memory records, and configurable synchronous rule execution.
 The standard rule catalog includes structural, completeness, identity, reference,
 temporal, selected clinical consistency, and terminology/measurement checks. Optional rule-level quality scoring is supported.
 
+## Documentation
+
+- [Public API](docs/API.md)
+- [Usage and troubleshooting](docs/USAGE.md)
+- [Algorithm index](../../specs/algorithms/healthlint-index.md)
+- [End-to-end acceptance](../../specs/algorithms/healthlint-acceptance.md)
+
+The package is implemented within its documented scope; publication is a separate milestone.
+
 ## Local development
 
 From the HealthKitOS root, run `pnpm install --lockfile-only --offline`, then
@@ -42,7 +51,7 @@ Messages, identifiers and suggestions can themselves contain sensitive data;
 this helper is not a de-identification tool.
 
 The report, configuration and rule result types are used by the rule engine below.
-Scoring remains unimplemented.
+Optional rule-level scoring is described below.
 
 See [the diagnostic specification](../../specs/algorithms/healthlint-diagnostics.md).
 
@@ -175,8 +184,7 @@ The report is complete only when at least one rule executed successfully and no
 rule failed. It is valid only when complete and no error findings exist. These
 flags reflect the supplied rules, not clinical or official FHIR conformance.
 The `HealthLint` constructor continues to use only explicitly supplied rules.
-Use the `createHealthLint()` factory below for the built-in catalog. Scores and
-metrics remain `null` and `{}`.
+Use the `createHealthLint()` factory below for the built-in catalog. Scores and metrics default to `null` and `{}` unless scoring is enabled.
 Custom rules are trusted code, not sandboxed; their messages and optional
 identifiers may contain sensitive data. The engine does not expose thrown error
 messages, and evidence is excluded unless explicitly enabled.
@@ -188,7 +196,7 @@ See the [rule engine specification](../../specs/algorithms/healthlint-rule-engin
 Pass an optional reusable policy as the second argument to
 `new HealthLint(rules, defaults)` or `createHealthLint(additionalRules, defaults)`.
 The policy is a JSON-compatible `HealthLintConfiguration` containing `rules`,
-`includeEvidence`, `referenceDate` and `calculateScore`. It is validated and
+`includeEvidence`, `referenceDate`, `calculateScore` and `severityWeights`. It is validated and
 snapshotted at construction; input adapter settings remain per-analysis.
 
 ```typescript
@@ -594,6 +602,8 @@ are error = 1, warning = 0.5 and info = 0. Override these using `severityWeights
 missing weights use the built-in defaults.
 
 ```ts
+import { createHealthLint } from '@healthkitos/healthlint';
+
 const lint = createHealthLint([], { calculateScore: true });
 const report = lint.analyze([{ resourceType: 'Patient', id: 'p' }]);
 console.log(report.score, report.metrics);
