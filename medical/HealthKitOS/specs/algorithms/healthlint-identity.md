@@ -33,7 +33,7 @@ structural rules diagnose those containers separately. Input preparation still
 rejects unsupported JSON values, malformed encodings and ambiguous automatic
 format detection. For damaged data missing distinguishing markers, pass an
 explicit format. No source mutation, regeneration, repair, clock or network
-access is performed. Scores remain unimplemented (`null`).
+access is performed. Scores are null by default; optional scoring is defined in `healthlint-scoring.md`.
 
 ## 2. Generic key contracts
 

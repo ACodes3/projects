@@ -7,7 +7,7 @@ Version: 1.0.0. Phase 4.14. Runtime package version: 0.0.1.
 Extend the existing synchronous rule engine without adding dependencies or
 changing the built-in catalog. Configuration is explicit, offline and reusable.
 No discovery of executable plugins, file loading, external configuration service,
-sandbox, scoring or rule weight is introduced.
+sandbox is introduced. Optional scoring and severity weights are defined in `healthlint-scoring.md`.
 
 ## Public API
 
