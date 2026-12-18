@@ -25,7 +25,7 @@ at the start of each analysis.
 `analyze(source, options?)` validates a detached JSON-compatible configuration
 snapshot and then uses `prepareHealthLintInput`. It accepts input adapter options,
 `referenceDate` (explicit valid Gregorian YYYY-MM-DD, years 0001–9999),
-`includeEvidence` (default false), `calculateScore` (accepted but deferred), and
+`includeEvidence` (default false), `calculateScore` (default false), `severityWeights`, and
 `rules` (map keyed by registered rule IDs). Each rule configuration accepts
 `enabled` (default true), `severity` (optional override), and `options` (JSON
 object, default empty). Unknown keys, unknown rule IDs, malformed types and
@@ -77,7 +77,7 @@ valid. A successful rule returning no findings does not independently prove a
 record was checked; responsibility for meaningful checks lies with the rule.
 Skipped rules do not make an otherwise complete report incomplete. Warnings and
 information do not invalidate a complete report. `score` is null and `metrics`
-is empty regardless of the scoring option until the scoring phase. Report
+is empty unless scoring is requested. See `healthlint-scoring.md`. Report
 objects may be edited by callers; later analyses do not reuse them. Mapped MedMock
 CSV reports additionally identify the selected `medmockCsv` schema/collection. A
 successful single-table report does not claim that absent related tables or a

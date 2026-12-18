@@ -252,12 +252,15 @@ describe('HealthLint rule execution', () => {
       assert.deepEqual(report.issues, []);
     }
   });
-  it('leaves score and metrics unimplemented even when requested', () => {
+  it('calculates score only when requested', () => {
     const engine = new HealthLint([clean()]);
     for (const calculateScore of [true, false]) {
       const report = engine.analyze({}, { calculateScore });
-      assert.equal(report.score, null);
-      assert.deepEqual(report.metrics, {});
+      assert.equal(report.score, calculateScore ? 100 : null);
+      assert.deepEqual(
+        report.metrics,
+        calculateScore ? { structure: { applicableChecks: 1, passedChecks: 1, score: 100 } } : {},
+      );
     }
   });
 });

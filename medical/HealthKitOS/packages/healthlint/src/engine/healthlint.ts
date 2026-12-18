@@ -13,6 +13,7 @@ import type { HealthLintConfiguration, HealthLintOptions } from '../types/option
 import type { HealthLintReport, HealthLintRuleResult } from '../types/report.js';
 import type { HealthLintContext, HealthLintRule, HealthLintRuleMetadata } from '../types/rule.js';
 import { resolveConfig, resolveDefaults } from './config.js';
+import { calculateHealthLintMetrics } from './scoring.js';
 import { HEALTHLINT_VERSION } from '../version.js';
 
 const formats = ['generic', 'medmock', 'fhir-r4'];
@@ -162,13 +163,17 @@ export class HealthLint {
     }
     const counts = countHealthLintIssues(issues);
     const complete = rulesFailed === 0 && rulesExecuted > 0;
+    const scoring =
+      settings.calculateScore === true
+        ? calculateHealthLintMetrics(rules, ruleResults, issues, complete, settings.severityWeights)
+        : { score: null, metrics: {} };
     return {
       version: HEALTHLINT_VERSION,
       format: input.format,
       ...(input.medmockCsv ? { medmockCsv: input.medmockCsv } : {}),
       complete,
       valid: complete && counts.errors === 0,
-      score: null,
+      score: scoring.score,
       summary: {
         records: input.records.length,
         ...counts,
@@ -178,7 +183,7 @@ export class HealthLint {
       },
       issues,
       ruleResults,
-      metrics: {},
+      metrics: scoring.metrics,
     };
   }
 }

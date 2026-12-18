@@ -142,7 +142,7 @@ describe('Reusable HealthLint configuration', () => {
     assert.equal(new HealthLint([rule()], defaults).analyze([{}]).valid, true);
   });
 
-  it('inherits reference dates, allows explicit replacement, and leaves scoring deferred', () => {
+  it('inherits reference dates, allows explicit replacement, and inherits scoring', () => {
     const dates: (string | undefined)[] = [];
     const engine = new HealthLint(
       [
@@ -159,8 +159,10 @@ describe('Reusable HealthLint configuration', () => {
     engine.analyze({}, { referenceDate: '2025-01-01', calculateScore: false });
     engine.analyze({});
     assert.deepEqual(dates, ['2024-02-29', '2025-01-01', '2024-02-29']);
-    assert.equal(report.score, null);
-    assert.deepEqual(report.metrics, {});
+    assert.equal(report.score, 100);
+    assert.deepEqual(report.metrics, {
+      completeness: { applicableChecks: 1, passedChecks: 1, score: 100 },
+    });
   });
 
   it('supports independent per-call input adapters with the same policy', () => {

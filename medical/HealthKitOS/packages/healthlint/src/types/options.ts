@@ -10,12 +10,16 @@ export interface HealthLintRuleConfig {
   options?: Record<string, unknown>;
 }
 
+/** Penalty fractions for the highest effective severity of a failed rule. */
+export type HealthLintSeverityWeights = Partial<Record<HealthLintSeverity, number>>;
+
 /** Reusable engine policy. Input adapter choices remain specific to each analysis. */
 export interface HealthLintConfiguration {
   referenceDate?: string;
   rules?: Record<string, HealthLintRuleConfig>;
   includeEvidence?: boolean;
   calculateScore?: boolean;
+  severityWeights?: HealthLintSeverityWeights;
 }
 
 export interface HealthLintOptions extends HealthLintInputOptions, HealthLintConfiguration {}

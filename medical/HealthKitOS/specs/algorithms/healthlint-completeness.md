@@ -51,7 +51,7 @@ or `occurrence[x]`, not an existing JSON field. The nearest prepared record
 ancestor, if any, supplies `recordIndex`; wrapper-level findings may have no
 record index. Only absence/type descriptions appear as opt-in evidence; no
 raw values are copied. The engine's complete/valid flags describe the checks
-that actually ran; the score remains null and metrics remain empty.
+that actually ran; optional scoring is defined in `healthlint-scoring.md`.
 
 Input validation and automatic format classification are unchanged. A record
 whose identifying markers were removed may require explicit `format: 'medmock'`

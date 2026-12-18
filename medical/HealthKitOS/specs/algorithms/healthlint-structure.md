@@ -192,7 +192,7 @@ these exceptions into structural reports. Explicit `format: 'generic'` deliberat
 bypasses specialized rules. Empty data is not itself a completeness failure here.
 The engine's `complete`, `valid`, skipped/failed rule accounting, severity overrides,
 evidence handling and custom rule failure isolation are unchanged. Score is `null`
-and metrics are `{}` until the scoring phase.
+and metrics are `{}` by default; optional scoring is defined in `healthlint-scoring.md`.
 
 Verification: 44 new unit tests cover registration, valid/invalid record shapes,
 source pointers, wrapper traversal, empty collections, request/response-only

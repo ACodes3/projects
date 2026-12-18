@@ -5,7 +5,7 @@ Offline healthcare data quality utilities. Private workspace package, version 0.
 HealthLint provides diagnostic construction, input preparation for JSON, CSV,
 NDJSON and in-memory records, and configurable synchronous rule execution.
 The standard rule catalog includes structural, completeness, identity, reference,
-temporal, selected clinical consistency, and terminology/measurement checks. Quality scoring is a later milestone.
+temporal, selected clinical consistency, and terminology/measurement checks. Optional rule-level quality scoring is supported.
 
 ## Local development
 
@@ -317,7 +317,7 @@ checking presence, but extension conformance is not assessed.
 The rules check information presence, not general datatype, reference, value,
 chronology, profile or clinical correctness. Automatic format detection remains
 independent of completeness: use explicit `format` when damaged inputs lack identifying markers.
-No score is calculated. See the [completeness rule specification](../../specs/algorithms/healthlint-completeness.md)
+No score is calculated unless requested. See the [completeness rule specification](../../specs/algorithms/healthlint-completeness.md)
 for exact coverage, null handling, conditional fields, configuration and limitations.
 
 ## Built-in identity and duplicate detection
@@ -378,7 +378,7 @@ requested, describes invalid value types or the first occurrence's path;
 raw identifier values are not copied into these findings. The first occurrence
 is retained as the comparison anchor and later occurrences are reported. This
 is not patient matching, record merging, full URI or FHIR conformance validation,
-or reference resolution. No data is changed and no quality score is calculated.
+or reference resolution. No data is changed; scoring is optional.
 
 See the [identity rule specification](../../specs/algorithms/healthlint-identity.md)
 for exact identity scopes, ordering, evidence, configuration and limitations.
@@ -584,3 +584,23 @@ execution, source immutability and external R4 boundaries. FHIR Faker is importe
 only by tests; no production dependency is introduced. See the
 [FHIR integration specification](../../specs/algorithms/healthlint-fhir-integration.md)
 for the five intentionally different native fixture outcomes and coverage limits.
+
+## Quality scoring
+
+Enable scoring with `calculateScore: true` in engine defaults or analysis options.
+Each successfully executed rule contributes one check. Default penalty fractions
+are error = 1, warning = 0.5 and info = 0. Override these using `severityWeights`
+(values from 0 to 1). A supplied weight object replaces the inherited object;
+missing weights use the built-in defaults.
+
+```ts
+const lint = createHealthLint([], { calculateScore: true });
+const report = lint.analyze([{ resourceType: 'Patient', id: 'p' }]);
+console.log(report.score, report.metrics);
+```
+
+Scores range from 0 to 100, rounded to two decimal places. Repeated findings
+from one rule do not multiply its penalty. Skipped rules are excluded. Failed
+rules suppress the overall score and their category score. Validity is independent
+of scoring. These are rule-execution metrics, not clinical quality certification
+or per-record coverage. See [scoring](../../specs/algorithms/healthlint-scoring.md).

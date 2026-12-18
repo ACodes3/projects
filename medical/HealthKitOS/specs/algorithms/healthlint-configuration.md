@@ -12,7 +12,7 @@ sandbox, scoring or rule weight is introduced.
 ## Public API
 
 - `HealthLintConfiguration`: reusable JSON policy, containing optional
-  `referenceDate`, `rules`, `includeEvidence` and `calculateScore`.
+  `referenceDate`, `rules`, `includeEvidence`, `calculateScore` and `severityWeights`.
 - `HealthLintOptions`: extends the reusable policy and input adapter options.
 - `new HealthLint(rules?, defaults?)`: an explicit registry, empty by default.
 - `createHealthLint(additionalRules?, defaults?)`: all 46 built-in rules in existing
@@ -84,8 +84,8 @@ outside the engine's control. Exception details are never included in reports.
 
 Existing constructor, factory, registration and analyze calls continue to work
 without new configuration. The 46 built-in definitions, IDs, order and default
-behavior are unchanged. No report fields or scoring behavior change: score
-remains null and metrics remain empty. Acceptance tests cover policy precedence,
+behavior are unchanged. Default reports retain null scores and empty metrics. Optional scoring and weight
+replacement are defined in `healthlint-scoring.md`. Acceptance tests cover policy precedence,
 snapshot isolation, metadata, malformed configuration, mixed input types,
 built-in/custom coexistence, and failed/disabled/inapplicable hooks. Repeat the
 MedMock, FHIR R4 and cumulative validation regression smokes from Phase 4.13.5.

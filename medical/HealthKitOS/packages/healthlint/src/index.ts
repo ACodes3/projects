@@ -15,6 +15,7 @@ export type {
   HealthLintFormat,
   HealthLintOptions,
   HealthLintRuleConfig,
+  HealthLintSeverityWeights,
 } from './types/options.js';
 export type {
   HealthLintCategoryMetrics,

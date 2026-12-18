@@ -39,7 +39,7 @@ export function resolveDefaults(
   ids: ReadonlySet<string>,
 ): ResolvedConfig {
   const value = object(defaults);
-  keys(value, ['referenceDate', 'rules', 'includeEvidence', 'calculateScore']);
+  keys(value, ['referenceDate', 'rules', 'includeEvidence', 'calculateScore', 'severityWeights']);
   return resolveConfig(value as unknown as HealthLintConfiguration, ids);
 }
 
@@ -56,6 +56,7 @@ export function resolveConfig(
     'rules',
     'includeEvidence',
     'calculateScore',
+    'severityWeights',
     'csvDelimiter',
     'medmockCsv',
     'maxDepth',
@@ -67,6 +68,15 @@ export function resolveConfig(
   }
   if (value.referenceDate !== undefined && !validDate(value.referenceDate)) {
     throw new TypeError('Invalid HealthLint reference date.');
+  }
+  if (value.severityWeights !== undefined) {
+    const weights = object(value.severityWeights);
+    keys(weights, ['error', 'warning', 'info']);
+    for (const weight of Object.values(weights)) {
+      if (typeof weight !== 'number' || !Number.isFinite(weight) || weight < 0 || weight > 1) {
+        throw new TypeError('Invalid HealthLint severity weight.');
+      }
+    }
   }
   const { rules: rawRules, ...settings } = value;
   const rules = new Map(defaults?.rules);
