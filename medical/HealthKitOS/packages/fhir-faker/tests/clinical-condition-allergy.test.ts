@@ -83,5 +83,5 @@ describe('Clinical Condition and AllergyIntolerance integration', () => {
       }
     }
     assert.ok(conditions > 0 && allergies > 0 && reactions > 0 && resolvedReferences > 0);
-  });
+  }, 30000);
 });

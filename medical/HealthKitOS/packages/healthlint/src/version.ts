@@ -1,0 +1,2 @@
+export const HEALTHLINT_VERSION = '0.0.1';
+export const HEALTHLINT_DIAGNOSTIC_VERSION = '1.0.0';

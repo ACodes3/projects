@@ -215,6 +215,8 @@ importers:
         specifier: workspace:*
         version: link:../medmock
 
+  packages/healthlint: {}
+
   packages/medmock:
     dependencies:
       '@healthkitos/core':
