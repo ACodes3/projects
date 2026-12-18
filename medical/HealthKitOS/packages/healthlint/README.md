@@ -604,3 +604,15 @@ from one rule do not multiply its penalty. Skipped rules are excluded. Failed
 rules suppress the overall score and their category score. Validity is independent
 of scoring. These are rule-execution metrics, not clinical quality certification
 or per-record coverage. See [scoring](../../specs/algorithms/healthlint-scoring.md).
+
+### Report exports
+
+Use `exportHealthLintJSON(report)`, `exportHealthLintCSV(report)`,
+`exportHealthLintMarkdown(report)` or `exportHealthLintText(report)` to obtain strings
+without filesystem access. JSON preserves the complete report, including existing evidence.
+CSV exports diagnostics only, with physical CSV locations where available. Markdown and
+text include summary, category metrics, diagnostics and rule execution status. These
+three human-oriented formats omit `actual` and `expected` evidence fields, but messages,
+paths and identifiers can still contain sensitive information. They are not anonymizers.
+JSON accepts `{ pretty: false }`; CSV accepts `{ delimiter: ';', spreadsheetSafe: false }`.
+Spreadsheet protection defaults to enabled and is not a universal spreadsheet security guarantee.

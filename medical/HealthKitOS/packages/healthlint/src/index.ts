@@ -56,3 +56,13 @@ export { HEALTHLINT_REFERENCE_RULES } from './rules/reference.js';
 export { HEALTHLINT_TEMPORAL_RULES } from './rules/temporal.js';
 export { HEALTHLINT_CLINICAL_RULES } from './rules/clinical.js';
 export { HEALTHLINT_TERMINOLOGY_RULES } from './rules/terminology.js';
+export {
+  exportHealthLintJSON,
+  exportHealthLintCSV,
+  exportHealthLintMarkdown,
+  exportHealthLintText,
+} from './exporters/report.js';
+export type {
+  HealthLintJsonExportOptions,
+  HealthLintCsvExportOptions,
+} from './exporters/report.js';
