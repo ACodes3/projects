@@ -10,6 +10,7 @@ export type {
   HealthLintSeverity,
 } from './types/diagnostic.js';
 export type {
+  HealthLintConfiguration,
   HealthLintEncoding,
   HealthLintFormat,
   HealthLintOptions,
@@ -45,7 +46,7 @@ export type {
   HealthLintResolvedFormat,
 } from './types/input.js';
 export { HealthLint } from './engine/healthlint.js';
-export type { HealthLintContext, HealthLintRule } from './types/rule.js';
+export type { HealthLintContext, HealthLintRule, HealthLintRuleMetadata } from './types/rule.js';
 export { HEALTHLINT_STRUCTURAL_RULES } from './rules/structure.js';
 export { createHealthLint } from './engine/create.js';
 export { HEALTHLINT_COMPLETENESS_RULES } from './rules/completeness.js';

@@ -10,9 +10,12 @@ export interface HealthLintRuleConfig {
   options?: Record<string, unknown>;
 }
 
-export interface HealthLintOptions extends HealthLintInputOptions {
+/** Reusable engine policy. Input adapter choices remain specific to each analysis. */
+export interface HealthLintConfiguration {
   referenceDate?: string;
   rules?: Record<string, HealthLintRuleConfig>;
   includeEvidence?: boolean;
   calculateScore?: boolean;
 }
+
+export interface HealthLintOptions extends HealthLintInputOptions, HealthLintConfiguration {}

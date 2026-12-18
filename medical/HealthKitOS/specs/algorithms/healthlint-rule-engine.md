@@ -33,12 +33,18 @@ non-JSON options are rejected before evaluation. Input errors propagate as
 `HealthLintInputError`; malformed configuration can raise a TypeError or
 HealthLintInputError. The engine does not infer a reference date.
 
+Phase 4.14 adds an optional constructor/factory policy, per-call policy
+overrides, metadata inspection and an optional custom rule option-validation
+hook. See [the configuration specification](healthlint-configuration.md) for
+precedence and validation boundaries.
+
 ## Execution
 
 1. Prepare input once. Reuse its deeply frozen root and record locations.
 2. For each registered rule in insertion order, skip if disabled or the resolved
    format is unsupported, with reason `disabled` or `format-not-applicable`.
-3. Evaluate synchronously with a frozen context containing `input`, `options`,
+3. Validate effective rule options with the optional custom hook, then evaluate
+   synchronously with a frozen context containing `input`, `options`,
    `includeEvidence`, and optional `referenceDate`. Rule options are frozen and
    detached from caller data. Rules return arrays of diagnostics.
 4. Check each finding's rule ID, category, severity, diagnostic syntax and
@@ -82,6 +88,5 @@ complete clinical graph have been validated.
 Rules must be deterministic and synchronous. The engine is not a security sandbox
 and cannot prevent arbitrary side effects, nontermination or sensitive content
 in rule-generated messages, identifiers or suggestions. Do not execute untrusted
-rules. Evidence is not a de-identification feature. No standard rule catalog,
-clinical validation, configurable scoring, exports or runtime plugins are
-introduced here.
+rules. Evidence is not a de-identification feature. Built-in catalogs are specified separately. Configurable scoring, exports and
+runtime plugin discovery are outside this phase.

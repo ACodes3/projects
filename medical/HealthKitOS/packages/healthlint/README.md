@@ -183,6 +183,49 @@ messages, and evidence is excluded unless explicitly enabled.
 
 See the [rule engine specification](../../specs/algorithms/healthlint-rule-engine.md).
 
+## Reusable configuration and custom rule options
+
+Pass an optional reusable policy as the second argument to
+`new HealthLint(rules, defaults)` or `createHealthLint(additionalRules, defaults)`.
+The policy is a JSON-compatible `HealthLintConfiguration` containing `rules`,
+`includeEvidence`, `referenceDate` and `calculateScore`. It is validated and
+snapshotted at construction; input adapter settings remain per-analysis.
+
+```typescript
+import { createHealthLint } from '@healthkitos/healthlint';
+
+const lint = createHealthLint([], {
+  includeEvidence: false,
+  rules: {
+    'reference.fhir-targets': { options: { closed: true } },
+    'structure.record-object': { severity: 'warning' },
+  },
+});
+
+const catalog = lint.listRules(); // ordered, frozen metadata; 46 built-ins
+const report = lint.analyze([{ id: 'A' }], {
+  rules: { 'structure.record-object': { severity: 'error' } },
+});
+```
+
+Per-analysis policy overrides inherited fields. Rule configurations merge by rule
+ID and then by `enabled`, `severity` and `options`. An explicit `options` object
+replaces the entire inherited rule options object; use `{}` to clear it. An omitted
+field inherits its default. Overrides do not change subsequent calls. A reusable
+policy may only refer to rules registered at construction. Rules registered later
+may be configured per analysis. Create a separate engine to change a reusable
+policy (including removing an inherited reference date or severity override).
+
+Custom rules can optionally define `validateOptions(options)`. It receives the
+same frozen, effective JSON options as `evaluate`. Return nothing on success or
+throw on invalid rule-specific options; the rule fails without running its
+evaluation, and later rules continue. Disabled and format-inapplicable rules do
+not invoke this hook. As with evaluation, hooks must be synchronous and trusted.
+`listRules()` returns rule definition metadata, not executable callbacks or the
+effective policy. It includes a readonly copy of the supported formats.
+
+See the [custom configuration specification](../../specs/algorithms/healthlint-configuration.md).
+
 ## Built-in structural validation
 
 ```typescript
@@ -199,7 +242,7 @@ const report = lint.analyze({
 // report.issues[0]?.path === '/entry/0/resource/meta'
 ```
 
-`createHealthLint(additionalRules?)` registers the current standard catalog in
+`createHealthLint(additionalRules?, defaults?)` registers the current standard catalog in
 stable order, then any supplied custom rules. The structural portion is exported as
 `HEALTHLINT_STRUCTURAL_RULES`; use `new HealthLint(HEALTHLINT_STRUCTURAL_RULES)`
 for a structural-only baseline, or select individual rules explicitly.

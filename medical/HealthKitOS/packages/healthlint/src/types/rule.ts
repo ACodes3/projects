@@ -12,11 +12,16 @@ export interface HealthLintContext {
   readonly includeEvidence: boolean;
 }
 
-export interface HealthLintRule {
+export interface HealthLintRuleMetadata {
   readonly id: string;
   readonly description: string;
   readonly category: HealthLintCategory;
   readonly severity: HealthLintSeverity;
   readonly formats: readonly HealthLintResolvedFormat[];
+}
+
+export interface HealthLintRule extends HealthLintRuleMetadata {
+  /** Optional synchronous validation of the effective rule options; throw to fail the rule. */
+  validateOptions?(options: HealthLintJsonObject): void;
   evaluate(context: HealthLintContext): readonly HealthLintIssue[];
 }

@@ -1,7 +1,7 @@
 import { isHealthLintSeverity } from '../diagnostics/issue.js';
 import { isJsonObject, snapshot } from '../input/value.js';
 import type { HealthLintJsonObject } from '../types/input.js';
-import type { HealthLintOptions } from '../types/options.js';
+import type { HealthLintConfiguration, HealthLintOptions } from '../types/options.js';
 import type { HealthLintSeverity } from '../types/diagnostic.js';
 
 export interface ResolvedRuleConfig {
@@ -29,7 +29,25 @@ function validDate(value: unknown): value is string {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
-export function resolveConfig(options: Readonly<HealthLintOptions>, ids: ReadonlySet<string>) {
+interface ResolvedConfig {
+  readonly options: Readonly<Omit<HealthLintOptions, 'rules'>>;
+  readonly rules: ReadonlyMap<string, ResolvedRuleConfig>;
+}
+
+export function resolveDefaults(
+  defaults: Readonly<HealthLintConfiguration>,
+  ids: ReadonlySet<string>,
+): ResolvedConfig {
+  const value = object(defaults);
+  keys(value, ['referenceDate', 'rules', 'includeEvidence', 'calculateScore']);
+  return resolveConfig(value as unknown as HealthLintConfiguration, ids);
+}
+
+export function resolveConfig(
+  options: Readonly<HealthLintOptions>,
+  ids: ReadonlySet<string>,
+  defaults?: ResolvedConfig,
+): ResolvedConfig {
   const value = object(options);
   keys(value, [
     'format',
@@ -50,9 +68,10 @@ export function resolveConfig(options: Readonly<HealthLintOptions>, ids: Readonl
   if (value.referenceDate !== undefined && !validDate(value.referenceDate)) {
     throw new TypeError('Invalid HealthLint reference date.');
   }
-  const rules = new Map<string, ResolvedRuleConfig>();
-  if (value.rules !== undefined) {
-    for (const [id, raw] of Object.entries(object(value.rules))) {
+  const { rules: rawRules, ...settings } = value;
+  const rules = new Map(defaults?.rules);
+  if (rawRules !== undefined) {
+    for (const [id, raw] of Object.entries(object(rawRules))) {
       if (!ids.has(id)) throw new TypeError('Unknown HealthLint rule configuration.');
       const config = object(raw);
       keys(config, ['enabled', 'severity', 'options']);
@@ -62,15 +81,25 @@ export function resolveConfig(options: Readonly<HealthLintOptions>, ids: Readonl
       if (config.severity !== undefined && !isHealthLintSeverity(config.severity)) {
         throw new TypeError('Invalid HealthLint rule severity override.');
       }
+      const inherited = rules.get(id);
+      const severity = config.severity ?? inherited?.severity;
       rules.set(
         id,
         Object.freeze({
-          enabled: config.enabled !== false,
-          ...(config.severity === undefined ? {} : { severity: config.severity }),
-          options: config.options === undefined ? Object.freeze({}) : object(config.options),
+          enabled: (config.enabled ?? inherited?.enabled) !== false,
+          ...(severity === undefined ? {} : { severity }),
+          options:
+            config.options === undefined
+              ? (inherited?.options ?? Object.freeze({}))
+              : object(config.options),
         }),
       );
     }
   }
-  return { options: value as unknown as Readonly<HealthLintOptions>, rules };
+  return {
+    options: Object.freeze({ ...defaults?.options, ...settings }) as Readonly<
+      Omit<HealthLintOptions, 'rules'>
+    >,
+    rules,
+  };
 }

@@ -9,10 +9,10 @@ import { medmockCsvLocation } from '../adapters/medmock-csv.js';
 import { prepareHealthLintInput } from '../input/prepare.js';
 import { snapshot } from '../input/value.js';
 import type { HealthLintIssue } from '../types/diagnostic.js';
-import type { HealthLintOptions } from '../types/options.js';
+import type { HealthLintConfiguration, HealthLintOptions } from '../types/options.js';
 import type { HealthLintReport, HealthLintRuleResult } from '../types/report.js';
-import type { HealthLintContext, HealthLintRule } from '../types/rule.js';
-import { resolveConfig } from './config.js';
+import type { HealthLintContext, HealthLintRule, HealthLintRuleMetadata } from '../types/rule.js';
+import { resolveConfig, resolveDefaults } from './config.js';
 import { HEALTHLINT_VERSION } from '../version.js';
 
 const formats = ['generic', 'medmock', 'fhir-r4'];
@@ -21,8 +21,29 @@ const emptyOptions = Object.freeze({});
 export class HealthLint {
   readonly #rules = new Map<string, HealthLintRule>();
 
-  constructor(rules: readonly HealthLintRule[] = []) {
+  readonly #defaults: ReturnType<typeof resolveDefaults>;
+
+  constructor(
+    rules: readonly HealthLintRule[] = [],
+    defaults: Readonly<HealthLintConfiguration> = {},
+  ) {
     for (const rule of rules) this.registerRule(rule);
+    this.#defaults = resolveDefaults(defaults, new Set(this.#rules.keys()));
+  }
+
+  /** Return registered metadata in execution order, without executable callbacks. */
+  listRules(): readonly HealthLintRuleMetadata[] {
+    return Object.freeze(
+      [...this.#rules.values()].map((rule) =>
+        Object.freeze({
+          id: rule.id,
+          description: rule.description,
+          category: rule.category,
+          severity: rule.severity,
+          formats: rule.formats,
+        }),
+      ),
+    );
   }
 
   registerRule(rule: HealthLintRule): this {
@@ -34,6 +55,7 @@ export class HealthLint {
       typeof rule.description !== 'string' ||
       !rule.description.trim() ||
       typeof rule.evaluate !== 'function' ||
+      (rule.validateOptions !== undefined && typeof rule.validateOptions !== 'function') ||
       !Array.isArray(rule.formats) ||
       rule.formats.length === 0 ||
       [...rule.formats].some((format) => !formats.includes(format)) ||
@@ -51,6 +73,7 @@ export class HealthLint {
         severity: rule.severity,
         formats: Object.freeze([...rule.formats]),
         evaluate: rule.evaluate,
+        ...(rule.validateOptions === undefined ? {} : { validateOptions: rule.validateOptions }),
       }),
     );
     return this;
@@ -58,7 +81,7 @@ export class HealthLint {
 
   analyze(source: unknown, options: Readonly<HealthLintOptions> = {}): HealthLintReport {
     const rules = [...this.#rules.values()];
-    const config = resolveConfig(options, new Set(rules.map((rule) => rule.id)));
+    const config = resolveConfig(options, new Set(rules.map((rule) => rule.id)), this.#defaults);
     const settings = config.options;
     const input = prepareHealthLintInput(source, settings);
     const issues: HealthLintIssue[] = [];
@@ -86,6 +109,13 @@ export class HealthLint {
         ...(settings.referenceDate === undefined ? {} : { referenceDate: settings.referenceDate }),
       });
       try {
+        if (rule.validateOptions) {
+          const validation: unknown = rule.validateOptions(context.options);
+          if (validation instanceof Promise) void validation.catch(() => undefined);
+          if (validation !== undefined) {
+            throw new TypeError('Expected synchronous rule option validation.');
+          }
+        }
         const result: unknown = rule.evaluate(context);
         if (result instanceof Promise) {
           // Prevent an unsupported async result from producing an unhandled rejection.
